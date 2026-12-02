@@ -36,7 +36,7 @@ Hay cuatro productos de demostración activos para pruebas locales: agua mineral
 ### Pendiente
 
 - BuilderBot no está ejecutándose en este momento y no se probó una conversación real de WhatsApp.
-- La sesión local de Baileys existe, pero su indicador registered es false. Se agregó una protección de inicio que detiene el bot antes de cargar Baileys o generar un QR cuando la sesión no aparece registrada. La prueba del guard terminó con ese bloqueo esperado y no alteró los 1.610 archivos de sesión. La vinculación actual debe aclararse antes de iniciar el bot.
+- No se probó una conversación real por WhatsApp. La vinculación requiere una revisión y autorización antes de reactivarse; la sesión local se conserva intacta y BuilderBot no está ejecutándose.
 - La IA aún no está configurada; no se guardaron claves ni se activó un servicio pago.
 - Faltan datos comerciales reales confirmados (productos, precios, stock, promociones, horarios, ubicación y medios de pago).
 - La búsqueda de catálogo actual compara texto de forma literal y puede no reconocer algunas variantes de una consulta.
@@ -58,5 +58,6 @@ La bitácora y el documento de continuidad se mantienen localmente en esta carpe
 ## Publicación académica
 
 El repositorio académico existente TP_FINAL_IOT se usará para la entrega. Debe contener exclusivamente este archivo README.md; no publicar código fuente, flujos, SQL, bitácoras, documentación de continuidad, credenciales, claves, logs ni sesiones de WhatsApp.
+
 
 
