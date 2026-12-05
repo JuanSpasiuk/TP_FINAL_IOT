@@ -10,5 +10,6 @@
 - **Versiones de aplicación:** pendientes de verificación oficial y compatibilidad.
 - **Funcionalidades verificadas:** ninguna funcionalidad del producto.
 - **Problemas conocidos:** acceso automatizado de Codex al pipe Docker y a WSL denegado; la RAM asignada al motor está por debajo de los 4 GB orientativos de la referencia.
-- **Último commit:** aún no creado.
+- **Último commit:** `46c30f9` — documentación inicial de auditoría y análisis preliminar de referencia.
 - **Próxima acción:** terminar la revisión del repositorio de referencia y registrar las decisiones de diseño pendientes. No instalar servicios todavía.
+

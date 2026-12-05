@@ -2,7 +2,7 @@
 
 ## Prioridad alta
 
-- [ ] Terminar de examinar archivos de referencia faltantes (esquema SQL, flujos completos, frontend, scripts, documentación de mantenimiento y backup).
+- [x] Inspección preliminar de documentación, Compose y flujos disponible públicamente.\n- [ ] Terminar de examinar archivos de referencia faltantes (esquema SQL, flujos completos, frontend, scripts, documentación de mantenimiento y backup).
 - [ ] Registrar qué patrones son útiles y qué limitaciones deben corregirse sin copiar su rubro, marca o restricciones comerciales.
 - [ ] Consultar al propietario sobre cuánto uso mensual de ChatGPT le queda antes de planificar el trabajo extenso de implementación.
 - [ ] Completar Fase 1: versiones candidatas consultadas en fuentes oficiales, requisitos del equipo, backlog y estructura final.
@@ -17,3 +17,4 @@
 ## Sin iniciar
 
 - [ ] Infraestructura, persistencia, Node-RED, Evolution API, panel, seguridad, pruebas, backup/restore y preparación de despliegue.
+
