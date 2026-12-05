@@ -13,7 +13,11 @@ Proyecto en Fase 1. Se confirmó que Docker Desktop y WSL2 están operativos des
 - [Tareas pendientes](TAREAS_PENDIENTES.md)
 - [Bitácora](BITACORA.md)
 - [Auditoría de entorno](AUDITORIA_ENTORNO.md)
-- [Análisis de referencia](docs/ANALISIS_REFERENCIA.md)\n- [Diseño técnico](docs/DISENO_TECNICO.md)\n- [Decisiones del proyecto](PROJECT_DECISIONS.md)\n- [Versiones candidatas](VERSIONES.md)
+- [Análisis de referencia](docs/ANALISIS_REFERENCIA.md)
+- [Diseño técnico](docs/DISENO_TECNICO.md)
+- [Decisiones del proyecto](PROJECT_DECISIONS.md)
+- [Versiones candidatas](VERSIONES.md)
 
 Todavía no hay servicios de aplicación, migraciones ni pruebas implementados. Las versiones quedan sin fijar hasta verificar las fuentes oficiales y compatibilidad requerida antes de crear la infraestructura.
+
 

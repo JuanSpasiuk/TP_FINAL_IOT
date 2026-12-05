@@ -10,8 +10,9 @@
 - **Versiones de aplicación:** candidatas exactas documentadas en `VERSIONES.md`; falta probar integración y fijar digests.
 - **Funcionalidades verificadas:** ninguna funcionalidad del producto.
 - **Problemas conocidos:** acceso automatizado de Codex al pipe Docker y a WSL denegado; la RAM asignada al motor está por debajo de los 4 GB orientativos de la referencia.
-- **Último commit:** `cb55606` — checkpoint documental; los documentos de Fase 1/2 y versiones tienen cambios pendientes de commit.
-- **Próxima acción:** cerrar los documentos de diseño/versiones en Git; después crear el Compose mínimo y validar su sintaxis sin levantar servicios hasta acordar/verificar memoria disponible.
+- **Último commit:** `042395a` — documentación completa de investigación y diseño de Fase 2.
+- **Próxima acción:** Fase 3: preparar Compose y validar sintaxis. Antes del arranque, medir RAM del host, revisar el límite de 3.451 GiB de Docker y verificar compatibilidad de imágenes.
+
 
 
 

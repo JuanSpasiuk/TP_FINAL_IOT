@@ -15,9 +15,15 @@
 - [ ] Medir RAM disponible del host; la consulta automatizada fue denegada.
 - [ ] Mantener el proceso verificable: el propietario ejecutará comandos Docker cuando el acceso del agente siga bloqueado.
 
-## Próximo hito\n\n- [ ] Validar configuración Compose y construir/iniciar un servicio por vez; antes revisar RAM disponible y el consumo observado.\n- [ ] Si la memoria asignada a Docker no alcanza, detenerse y documentar el límite antes de ampliar o rediseñar.\n\n## Sin iniciar
+## Próximo hito
+
+- [ ] Validar configuración Compose y construir/iniciar un servicio por vez; antes revisar RAM disponible y el consumo observado.
+- [ ] Si la memoria asignada a Docker no alcanza, detenerse y documentar el límite antes de ampliar o rediseñar.
+
+## Sin iniciar
 
 - [ ] Infraestructura, persistencia, Node-RED, Evolution API, panel, seguridad, pruebas, backup/restore y preparación de despliegue.
+
 
 
 
