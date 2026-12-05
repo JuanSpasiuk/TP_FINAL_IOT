@@ -2,14 +2,17 @@
 
 - **Objetivo:** sistema propio y genérico de pedidos por WhatsApp, con API administrativa, panel web y persistencia segura.
 - **Estado general:** inicio; solo auditoría y documentación preliminar.
-- **Fase actual:** Fase 1 — preparación.
-- **Completadas:** Fase 0 — auditoría inicial documentada y corroborada por el propietario en Windows/PowerShell.
-- **Pendientes:** completar análisis de referencia; diseño de arquitectura, esquema, estados, API, permisos y seguridad; luego implementar por hitos.
+- **Fase actual:** Fase 2 — diseño técnico y revisión de coherencia completados; lista de versiones candidatas preparada, integración aún no probada.
+- **Completadas:** Fase 0 — auditoría inicial documentada y corroborada por el propietario; Fase 1 — checkout de referencia inspeccionado, Git independiente, decisiones y candidatos; Fase 2 — arquitectura, datos, estados, API, permisos, seguridad y pruebas diseñados.
+- **Pendientes:** validar combinación real de imágenes/nodos; resolver/medir presupuesto de memoria; pasar a Fase 3 (Compose, redes y servicios) y verificar cada contenedor.
 - **Servicios del sistema:** ninguno instalado o iniciado para este proyecto.
 - **Docker del equipo:** Engine 29.5.2; Compose v5.1.3; WSL2 disponible según salida del propietario. Motor asignado: 8 CPUs y 3.451 GiB.
-- **Versiones de aplicación:** pendientes de verificación oficial y compatibilidad.
+- **Versiones de aplicación:** candidatas exactas documentadas en `VERSIONES.md`; falta probar integración y fijar digests.
 - **Funcionalidades verificadas:** ninguna funcionalidad del producto.
 - **Problemas conocidos:** acceso automatizado de Codex al pipe Docker y a WSL denegado; la RAM asignada al motor está por debajo de los 4 GB orientativos de la referencia.
-- **Último commit:** `46c30f9` — documentación inicial de auditoría y análisis preliminar de referencia.
-- **Próxima acción:** terminar la revisión del repositorio de referencia y registrar las decisiones de diseño pendientes. No instalar servicios todavía.
+- **Último commit:** `cb55606` — checkpoint documental; los documentos de Fase 1/2 y versiones tienen cambios pendientes de commit.
+- **Próxima acción:** cerrar los documentos de diseño/versiones en Git; después crear el Compose mínimo y validar su sintaxis sin levantar servicios hasta acordar/verificar memoria disponible.
+
+
+
 

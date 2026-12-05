@@ -42,3 +42,18 @@ La referencia declara código propio bajo MIT con copyright © 2026 Yonathan Acu
 - [docs/arquitectura.md](https://github.com/yon026/dulce-cloe-pedidos-mvp/blob/main/docs/arquitectura.md)
 - [docs/base-de-datos.md](https://github.com/yon026/dulce-cloe-pedidos-mvp/blob/main/docs/base-de-datos.md)
 - [docs/whatsapp.md](https://github.com/yon026/dulce-cloe-pedidos-mvp/blob/main/docs/whatsapp.md)
+
+## Revisión del checkout local
+
+Se clonó la referencia en `work/reference-source` con profundidad 1; HEAD observado: `e813034` (2026-12-01). `git status` quedó limpio; no se editó ese checkout.
+
+- El esquema real tiene seis tablas de negocio/operación: `productos`, `presentaciones`, `pedidos`, `pedido_detalles`, `conversaciones`, `usuarios`, además de tablas SQL separadas para mensajes procesados, sesiones e intentos de login. No hay tabla de clientes: el nombre del cliente queda como texto del pedido y la autorización de WhatsApp se restringe a un teléfono. El modelo del proyecto nuevo añadirá identidad de cliente multiusuario y pagos normalizados.
+- Su clave primaria idempotente `(instancia, mensaje_id)` evita insertar el mismo mensaje dos veces, pero el flujo la inserta en una consulta separada antes de ejecutar transición/orden. Si falla una operación posterior, el reintento puede quedar ya marcado como duplicado. Las respuestas se envían desde un flujo HTTP directo a Evolution, sin outbox recuperable. El nuevo diseño mueve evento, transición y outbox al mismo commit y mantiene la HTTP fuera de la transacción.
+- La referencia usa CTE SQL para escritura de pedido en una sentencia, `NUMERIC(12,2)`, checks para seña/saldo, snapshots de precio y controles optimistas de modificación. Se conservarán esas ideas generales donde encajen, ampliando el modelo y separando snapshots de pagos.
+- Las migraciones son scripts de inicialización ejecutados con volumen vacío; los cambios posteriores no se aplican automáticamente a la base existente. El proyecto nuevo tendrá migraciones versionadas con tabla de control.
+- Los flujos incluidos son seis pestañas (pruebas, webhook, conversación, envío WhatsApp, API web y autenticación), con endpoints de catálogo, pedidos, historial, estadísticas y sesión. Los nombres y la organización se rediseñan para las responsabilidades ampliadas solicitadas.
+- `settings.js` restringe administración de Node-RED; Caddy limita rutas y valida origen de escrituras; creación de usuarios es un script aparte. `scripts/setup.sh` escribe `.env` protegido en Linux, pero está orientado a Bash y exige adaptar el arranque al entorno Windows/Docker Desktop.
+- La interfaz tiene dashboard, pedidos, historial y Chart.js local. Usa `textContent` en muchas inserciones; se revisarán escapes/contexto de todo renderizado propio. No se copiarán los estilos, textos ni recursos de marca.
+- `docs/mantenimiento.md` aconseja respaldo/recuperación aislada y staging de actualización, pero no trae scripts de backup/restore. No existe una suite de pruebas dentro del checkout. No se afirmarán como propias las validaciones descritas por su README.
+
+Este examen completa la preparación de referencia para diseño. La referencia se usó como lectura técnica únicamente; ningún archivo ni fragmento de código fue copiado al proyecto.
