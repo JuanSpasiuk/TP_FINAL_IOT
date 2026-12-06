@@ -1,63 +1,126 @@
-# KioscoBot
+# Gestor de pedidos por WhatsApp
 
-KioscoBot es un proyecto académico de automatización para responder consultas de clientes de un kiosco por WhatsApp. Integra BuilderBot, Node-RED, MySQL y HTTP/webhooks. La inteligencia artificial prevista colaborará con la interpretación del mensaje, mientras que los datos comerciales deberán provenir exclusivamente de MySQL.
+![Node-RED](https://img.shields.io/badge/Node--RED-5.0.10-red)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17.12-blue)
+![Evolution API](https://img.shields.io/badge/Evolution_API-2.3.8-green)
+![Redis](https://img.shields.io/badge/Redis-7.2.17-red)
+![Docker Compose](https://img.shields.io/badge/Docker_Compose-5.1.3-blue)
 
-## Problema y objetivos
+## Descripción
 
-El problema abordado es la dificultad de responder de forma rápida y consistente preguntas sobre catálogo y servicios del kiosco. El objetivo es automatizar esas consultas y centralizar la información comercial en una base de datos, evitando inventar precios, existencias, promociones u otros datos.
+Proyecto académico para desarrollar un sistema propio y genérico de gestión de pedidos mediante WhatsApp. La arquitectura combina Evolution API, Node-RED, PostgreSQL, Redis, Docker Compose y Caddy, con una interfaz web administrativa prevista en HTML, CSS y JavaScript.
+
+El sistema está pensado para adaptarse a distintos emprendimientos. No se definieron ni precargaron rubros, productos, precios ni clientes reales. PostgreSQL es la fuente de verdad de los datos comerciales.
+
+## Problemática
+
+El seguimiento manual de pedidos en conversaciones de WhatsApp puede dispersar información, dificultar la consulta del historial y provocar inconsistencias en cantidades, importes y fechas de entrega. El objetivo es centralizar esos datos y automatizar gradualmente la recepción, registro y seguimiento de pedidos.
+
+## Objetivos funcionales
+
+- Permitir que múltiples clientes consulten el catálogo y gestionen pedidos desde WhatsApp.
+- Mantener un catálogo configurable con variantes, precios e historial.
+- Guardar pedidos, partidas, pagos y estados en PostgreSQL.
+- Permitir que administradores supervisen pedidos desde una API y un panel web.
+- Evitar pedidos duplicados ante reintentos o mensajes repetidos mediante idempotencia y transacciones.
+- Mantener los mensajes salientes recuperables mediante un patrón outbox.
+
+Estos son los objetivos del producto; las funciones marcadas como pendientes todavía no están disponibles.
 
 ## Arquitectura
 
-WhatsApp → BuilderBot → HTTP/webhook → Node-RED → MySQL e IA → Node-RED → BuilderBot → WhatsApp.
+```mermaid
+graph TD
+    WA[WhatsApp] -->|Mensajes| EVO[Evolution API]
+    EVO -->|Webhook por red interna| NR[Node-RED]
+    NR -->|Operaciones de negocio| PG[(PostgreSQL: gestor_business)]
+    NR -->|Respuestas| EVO
+    EVO -->|Datos internos| EPG[(PostgreSQL: evolution)]
+    EVO -->|Caché| RD[(Redis)]
+    AD[Administrador] -->|HTTP/HTTPS| CA[Caddy]
+    CA --> WEB[Frontend HTML/CSS/JS]
+    CA -->|API| NR
+```
 
-- **BuilderBot:** recibe mensajes de WhatsApp y reenvía la consulta al webhook.
-- **Node-RED:** valida y coordina las solicitudes HTTP y las consultas a MySQL.
-- **MySQL:** fuente de verdad para productos, precios y stock, además de categorías, promociones, perfil del comercio y medios de pago.
-- **IA generativa:** está prevista para interpretar consultas; todavía no está configurada ni conectada.
-- **HTTP/webhooks:** conectan BuilderBot con Node-RED. El endpoint local del catálogo es POST /api/kioscobot/messages.
+Los servicios se coordinan con Docker Compose. PostgreSQL contiene bases y roles separados para negocio y Evolution API. Node-RED es el orquestador; Caddy sirve el frontend y enruta solicitudes. Los webhooks internos usan la red Docker y DNS de servicio. ngrok es opcional y solo sería necesario para callbacks externos durante desarrollo.
 
-El alcance es integración y automatización de servicios. No incluye sensores, ESP32/ESP8266, MQTT, domótica ni hardware.
+Evolution API emplea una integración basada en Baileys, no WhatsApp Business Platform oficial. Puede sufrir cambios o interrupciones y no ofrece garantía de continuidad. No se vinculó una cuenta real.
 
-## Base de datos
+## Tecnologías y versiones
 
-La base kioscobot contiene seis tablas: categories, products, stock, promotions, store_profile y payment_methods. La cuenta de aplicación verificada tiene permiso de lectura sobre esta base. No se incluyen credenciales.
+| Tecnología | Versión seleccionada | Responsabilidad |
+|---|---:|---|
+| Node-RED | 5.0.10 | Flujos, automatización y futura API |
+| Node.js | 24.22.3 en la imagen local | Ejecución de Node-RED |
+| Evolution API | 2.3.8 | Integración prevista con WhatsApp |
+| PostgreSQL | 17.12 | Persistencia comercial e interna separada |
+| Redis | 7.2.17 | Caché de Evolution API |
+| Caddy | 2.11.9 | Proxy inverso y publicación web |
+| Docker Compose | 5.1.3 en el equipo | Orquestación local |
+| HTML, CSS y JavaScript | Nativo | Interfaz administrativa prevista |
+| Chart.js | 4.6.2 | Gráficos previstos cuando exista API de métricas |
+| bcryptjs | 3.0.3 | Hash de contraseñas |
+| node-red-contrib-postgresql | 0.16.2 | Nodo PostgreSQL para Node-RED |
 
-Hay cuatro productos de demostración activos para pruebas locales: agua mineral, gaseosa cola, alfajor y papas fritas, con precios y existencias marcados como [DEMO]. Son datos ficticios, no información de un comercio real. Deben reemplazarse o desactivarse antes de atender clientes. No se cargaron horarios ni ubicación ficticios; promociones y medios de pago de demostración permanecen inactivos.
+Las imágenes y dependencias se fijan por versión; no se usa `latest`. Evolution API 2.3.8 incluye condiciones de licencia y avisos que deben revisarse antes de una distribución o despliegue.
 
-## Estado de implementación al 2 de diciembre de 2026
+## Estado del desarrollo — 5 de diciembre de 2026
 
-### Verificado
+### Infraestructura verificada
 
-- Node-RED está disponible localmente en el puerto 1880 y contiene una pestaña KioscoBot separada del flujo existente Flujo 1.
-- MySQL está disponible localmente en el puerto 3306; Node-RED está conectado a MySQL.
-- POST /api/kioscobot/messages respondió HTTP 200 para consultas de prueba de agua, gaseosa, alfajor y papas fritas, devolviendo los datos de demostración almacenados en MySQL.
-- El archivo de BuilderBot pasó node --check. El código reenvía el texto recibido a Node-RED y devuelve la respuesta del catálogo.
+- Docker Desktop funciona sobre WSL2.
+- Según la salida de Docker Compose del propietario, PostgreSQL, Redis, Evolution API y Node-RED llegaron al estado `healthy`; Caddy inició.
+- La base de negocio `gestor_business` y la base interna `evolution` están separadas.
+- La migración `001_core.sql` se aplicó correctamente.
+- Node-RED expone actualmente el endpoint de salud `/healthz`; sus logs confirmaron el inicio de los flujos.
+- La página servida por Caddy continúa siendo una pantalla de estado, no el panel administrativo.
+
+### Implementado en el código, pendiente de integración
+
+- El esquema inicial incluye clientes, catálogo, variantes, pedidos, partidas, pagos, conversaciones, eventos entrantes, outbox, usuarios, sesiones, configuración y auditoría.
+- La migración `002_order_transactions.sql` define operaciones transaccionales para crear/reutilizar borradores, agregar variantes y confirmar un pedido con registro outbox. Aún no se aplicó a la base activa.
+- El módulo `order-service.cjs` ejecuta consultas parametrizadas y valida teléfonos, identificadores, cantidades decimales y conflictos de versión.
+- Las pruebas unitarias locales del servicio pasaron: 4 aprobadas, 0 fallidas. La validación estática del flujo, dependencias y esquema también pasó.
 
 ### Pendiente
 
-- BuilderBot no está ejecutándose en este momento y no se probó una conversación real de WhatsApp.
-- No se probó una conversación real por WhatsApp. La vinculación requiere una revisión y autorización antes de reactivarse; la sesión local se conserva intacta y BuilderBot no está ejecutándose.
-- La IA aún no está configurada; no se guardaron claves ni se activó un servicio pago.
-- Faltan datos comerciales reales confirmados (productos, precios, stock, promociones, horarios, ubicación y medios de pago).
-- La búsqueda de catálogo actual compara texto de forma literal y puede no reconocer algunas variantes de una consulta.
-- Ngrok se configuró previamente para exponer Node-RED. La autenticación del editor sigue pendiente; no usar esa exposición con datos reales hasta asegurarla.
-- No se realizó una prueba integral WhatsApp → BuilderBot → Node-RED → MySQL → WhatsApp.
+- Aplicar y verificar la migración V002 en PostgreSQL.
+- Reconstruir Node-RED e integrar el módulo con endpoints protegidos.
+- Implementar autenticación y autorización administrativa, API de clientes/productos/pedidos/pagos y panel web.
+- Implementar el webhook Evolution, normalización real de payloads, máquina conversacional, deduplicación y worker outbox.
+- Probar recorridos funcionales, reintentos, seguridad, persistencia y restauración de backups.
+- Vincular una cuenta de WhatsApp solo con autorización del propietario y probar la conversación de extremo a extremo.
 
-## Ejemplo de respuesta local
+No se probó todavía una creación real de pedido ni una conversación de WhatsApp. Los resultados unitarios no equivalen a pruebas de integración.
 
-Una solicitud POST con {"message":"agua"} devolvió:
+## Base de datos
 
-> Agua mineral 500 ml [DEMO]: 1.500,00 ARS; stock: 12.
+El modelo utiliza UUID, claves foráneas, restricciones, índices, importes `NUMERIC`, cantidades decimales y control optimista de versión. La migración V001 crea las tablas comerciales y la tabla de historial de migraciones. La migración V002 aún está pendiente.
 
-Este resultado confirma el webhook y la consulta local a MySQL, pero no verifica WhatsApp ni la IA.
+Los valores técnicos iniciales son moneda ARS y zona horaria `America/Argentina/Cordoba`; no representan una decisión comercial definitiva. No se cargaron productos, clientes, precios ni pedidos reales.
 
-## Documentación local
+## Ejecución local
 
-La bitácora y el documento de continuidad se mantienen localmente en esta carpeta y no forman parte de la entrega pública. El esquema y la carga de datos de demostración están en database/.
+El código fuente completo y los archivos operativos están en el workspace local del propietario; este repositorio académico publica únicamente este README. Por eso una copia de GitHub todavía no contiene los archivos necesarios para levantar Compose.
 
-## Publicación académica
+En el entorno local el stack se inició con Docker Desktop y los contenedores persistentes permanecen activos. Para operar el proyecto, consultar el `RUNBOOK.md` local antes de ejecutar comandos. No borrar los volúmenes de PostgreSQL, Redis o Evolution API.
 
-El repositorio académico existente TP_FINAL_IOT se usará para la entrega. Debe contener exclusivamente este archivo README.md; no publicar código fuente, flujos, SQL, bitácoras, documentación de continuidad, credenciales, claves, logs ni sesiones de WhatsApp.
+## Seguridad
 
+- El archivo `.env` contiene secretos y está excluido de Git.
+- No publicar contraseñas, tokens, QR, sesiones, `flows_cred.json`, logs sensibles ni backups con datos personales.
+- PostgreSQL y Redis no publican puertos al host; los puertos administrativos locales deben mantenerse restringidos.
+- No exponer el editor Node-RED mediante ngrok.
+- La integración con WhatsApp no se presenta como oficial ni libre de restricciones.
 
+## Documentación del proyecto
 
+La documentación técnica, el código, las pruebas y el runbook se mantienen en el workspace local. Este repositorio conserva únicamente el README para la entrega académica.
+
+## Alcance y limitaciones
+
+El proyecto está en desarrollo y todavía no es un sistema funcional de pedidos de punta a punta. No incluye actualmente chatbot operativo, panel administrativo funcional, pagos, estadísticas reales, backups verificados, IA ni vínculo con una cuenta real de WhatsApp. No se declara preparación para producción.
+
+## Autor
+
+Juan Spasiuk — proyecto académico TP_FINAL_IOT.
