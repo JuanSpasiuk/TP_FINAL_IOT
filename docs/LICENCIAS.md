@@ -1,9 +1,6 @@
-# Avisos de componentes de terceros
+# Licencias de componentes de terceros
 
-El proyecto nuevo no reutiliza lógica de aplicación del repositorio de referencia. Para fijar exactamente las dependencias de Node-RED, se adaptó el `package-lock.json` de `yon026/dulce-cloe-pedidos-mvp` a las mismas versiones directas `bcryptjs 3.0.3` y `node-red-contrib-postgresql 0.16.2`; contiene metadatos de resolución. Código de aplicación y flujos nuevos son propios.
-
-Repositorio de origen: https://github.com/yon026/dulce-cloe-pedidos-mvp
-Licencia del lockfile de referencia: MIT. El resto de dependencias conserva sus licencias propias, registradas en el lockfile y sus paquetes.
+El código de aplicación, los flujos y la interfaz se desarrollaron para este proyecto. Para resolver las dependencias de Node-RED se adaptó el archivo `package-lock.json` de [dulce-cloe-pedidos-mvp](https://github.com/yon026/dulce-cloe-pedidos-mvp), manteniendo las versiones directas `bcryptjs 3.0.3` y `node-red-contrib-postgresql 0.16.2`. La atribución MIT aplicable a ese archivo se conserva a continuación. Las demás dependencias mantienen las licencias declaradas por sus paquetes.
 
 MIT License
 

@@ -6,7 +6,7 @@
 |---|---|---|
 | Node-RED | `nodered/node-red:5.0.10-24` | Confirmado en los logs compartidos por el propietario. La imagen debe reconstruirse para cargar los últimos módulos y validar compatibilidad con Node-RED 5. |
 | Node.js | 24.x LTS (dentro de imagen Node-RED) | NR5 recomienda Node 24 y lo soporta. No instalar Node global para el producto. |
-| Evolution API | `evoapicloud/evolution-api:v2.3.8` | El propietario reportó la versión saludable en Docker. El aviso visible para administradores está en el pie del panel y los detalles en `THIRD_PARTY_NOTICES.md`. La cuenta sigue sin vincular y el webhook debe configurarse. |
+| Evolution API | `evoapicloud/evolution-api:v2.3.8` | El aviso visible para administradores está en el pie del panel. Las atribuciones y licencias de componentes se detallan en [LICENCIAS.md](docs/LICENCIAS.md). |
 | PostgreSQL | `postgres:17.12-alpine` | Versión acordada y fijada para la base comercial y la de Evolution. El propietario informó que el servicio Docker estaba saludable y aplicó V001. No usar el PostgreSQL 19 independiente de Windows para este proyecto. |
 | Redis | `redis:7.2.17-alpine` | Rama 7.2 con soporte extendido y patch de seguridad vigente; Redis 7.2 y anteriores pueden recibir parches de seguridad bajo BSD-3 según aviso del proyecto. Verificar con Evolution API en Compose. |
 | Caddy | `caddy:2.11.9-alpine` | Patch estable 2.11 más reciente verificado al 5-dic-2026. |

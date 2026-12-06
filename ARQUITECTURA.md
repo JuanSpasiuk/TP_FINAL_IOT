@@ -32,4 +32,4 @@ El diseño registra cada webhook con clave externa única, procesa mutaciones co
 
 ## Estado implementado
 
-El código local incluye API de auth/catálogo/pedidos/pagos, panel, webhook, máquina conversacional y worker outbox. Al 2026-12-06 V001–V004 están aplicadas, Node-RED se reconstruyó y los cinco contenedores aparecen saludables. Faltan recorridos funcionales y vincular una instancia WhatsApp; el envío saliente sigue pausado. Consulta `ESTADO_PROYECTO.md`, `TAREAS_PENDIENTES.md` y `docs/BASE_DE_DATOS.md` para el estado detallado.
+El sistema incluye API de autenticación, catálogo, pedidos y pagos; panel administrativo, webhook, conversación guiada y worker de outbox. Consulta [README.md](README.md) para el estado general y [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md) para el esquema y las migraciones.

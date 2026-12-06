@@ -60,7 +60,6 @@ No publiques el editor, PostgreSQL ni Redis. El webhook de Evolution usa la red 
 - [Arquitectura](ARQUITECTURA.md)
 - [Versiones fijadas](VERSIONES.md)
 - [Pruebas y verificaciones](PRUEBAS.md)
-- [Avisos de licencias de terceros](THIRD_PARTY_NOTICES.md)
 
 ## Límite operativo
 

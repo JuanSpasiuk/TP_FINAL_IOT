@@ -2,7 +2,7 @@
 
 **Estado:** diseño Fase 2. Antes de crear Compose o lógica de aplicación se revisan las decisiones de consistencia y seguridad de este documento. Las reglas comerciales que el propietario todavía no definió se modelan como configuración y no se rellenan con valores comerciales ficticios.
 
-Este archivo conserva las decisiones y el alcance objetivo definidos antes de la implementación. No es un reporte de lo que ya se ejecuta: los componentes presentes en código y los bloqueos de despliegue se describen en `ESTADO_PROYECTO.md`; el modelo materializado y las migraciones están en `docs/BASE_DE_DATOS.md`.
+Este archivo conserva las decisiones y el alcance objetivo definidos para la implementación. El resumen del sistema está en el [README](../README.md); el modelo materializado y las migraciones están en [BASE_DE_DATOS.md](BASE_DE_DATOS.md).
 
 ## 1. Alcance y límites
 

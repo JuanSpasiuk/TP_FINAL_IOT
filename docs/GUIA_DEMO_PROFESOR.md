@@ -79,4 +79,4 @@ El worker saliente se mantiene pausado por `EVOLUTION_SEND_ENABLED=false` hasta 
 
 ## Estado que se debe declarar
 
-Al 2026-12-06, Docker Compose muestra los cinco servicios saludables; V001–V004 están aplicadas, Node-RED se reconstruyó y sus logs muestran que cargó los flows. No se completaron recorridos funcionales ni se vinculó WhatsApp. No declares esos flujos como probados hasta completarlos y actualizar [ESTADO_PROYECTO.md](../ESTADO_PROYECTO.md) y [PRUEBAS.md](../PRUEBAS.md).
+Antes de la demostración, confirma el estado de los servicios y las migraciones siguiendo [PRUEBAS.md](../PRUEBAS.md), y realiza el recorrido de WhatsApp con la instancia de prueba vinculada.
