@@ -103,7 +103,7 @@ El repositorio público `TP_FINAL_IOT` conserva únicamente este README para la 
 - La base de negocio `gestor_business` y la base interna `evolution` están separadas.
 - La migración `001_core.sql` se aplicó correctamente.
 - El contenedor actual de Node-RED expone `/healthz`; sus logs confirmaron el inicio de los flujos. El código fuente incorpora también GET `/api/v1/catalog`, todavía pendiente de cargar en el contenedor.
-- La página servida por Caddy continúa siendo una pantalla de estado, no el panel administrativo.
+- El frontend fuente ya tiene pantalla de inicio de sesión y consulta de catálogo de solo lectura. Node-RED en ejecución todavía no incluye las rutas de autenticación; por eso la interfaz necesita la reconstrucción/recreación de ese servicio.
 
 ### Implementado en el código, pendiente de integración
 
@@ -111,15 +111,17 @@ El repositorio público `TP_FINAL_IOT` conserva únicamente este README para la 
 - La migración `002_order_transactions.sql` define operaciones transaccionales para crear/reutilizar borradores, agregar variantes y confirmar un pedido con registro outbox. Aún no se aplicó a la base activa.
 - El módulo `catalog-service.cjs` consulta solo productos y variantes activos, limita la respuesta a 100 filas y conserva importes como decimales de texto.
 - El módulo `order-service.cjs` prepara consultas parametrizadas para borradores, partidas y confirmación, con validación de teléfono, identificadores, cantidades decimales y versión.
-- El flujo fuente agrega GET `/api/v1/catalog` como lectura pública; aún requiere reconstruir/recrear Node-RED para quedar disponible en ejecución.
+- El módulo `admin-auth-service.cjs` implementa login bcrypt, sesiones aleatorias con solo su hash SHA-256 en PostgreSQL, cookie `HttpOnly`/`SameSite=Strict`, expiración de 8 horas, revocación y límites de intentos en memoria.
+- El flujo fuente agrega GET `/api/v1/catalog` y login/consulta/cierre de sesión administrativos; requieren reconstruir/recrear Node-RED y aún no se probaron contra la base activa.
+- El frontend fuente incluye inicio de sesión y consulta de catálogo; la edición de datos y el panel completo siguen pendientes.
 - Pasaron 6 pruebas unitarias locales (2 de catálogo, 4 de pedidos) y la validación estática de 8 nodos/2 funciones. No equivalen a pruebas integradas con PostgreSQL.
 
 ### Pendiente
 
 - Aplicar y verificar la migración V002 en PostgreSQL.
 - Reconstruir/recrear Node-RED y comprobar GET `/api/v1/catalog` contra la base activa.
-- Proteger operaciones de escritura con autenticación/autorización antes de exponerlas como endpoints.
-- Implementar autenticación y autorización administrativa, API de clientes/productos/pedidos/pagos y panel web.
+- Completar la autorización por rol para cada futura operación de escritura; actualmente solo existe el flujo fuente de sesión, sin endpoints administrativos de modificación.
+- Integrar y verificar en runtime el login y el aprovisionamiento inicial del administrador; implementar API de clientes/productos/pedidos/pagos y completar el panel web.
 - Implementar el webhook Evolution, normalización real de payloads, máquina conversacional, deduplicación y worker outbox.
 - Probar recorridos funcionales, reintentos, seguridad, persistencia y restauración de backups.
 - Vincular una cuenta de WhatsApp solo con autorización del propietario y probar la conversación de extremo a extremo.
@@ -163,7 +165,10 @@ Las operaciones de catálogo de solo lectura no requieren identidad del cliente.
 
 | Método | Ruta | Estado |
 |---|---|---|
-| GET | `/api/v1/catalog` | Implementado en el flujo fuente como consulta de solo lectura; falta cargarlo en el contenedor y probarlo contra PostgreSQL activo |
+| GET | `/api/v1/catalog` | Fuente implementada como consulta de solo lectura; falta cargarla en el contenedor y probarla contra PostgreSQL activo |
+| POST | `/api/v1/admin/login` | Fuente implementada; entrega cookie de sesión si las credenciales son válidas; falta reconstruir y verificar runtime |
+| GET | `/api/v1/admin/session` | Fuente implementada para consultar sesión vigente; falta reconstruir y verificar runtime |
+| POST | `/api/v1/admin/logout` | Fuente implementada para revocar sesión; falta reconstruir y verificar runtime |
 | GET | `/healthz` | Activo en el contenedor para el healthcheck de Node-RED |
 
 ### Diseñado, pendiente de implementar
@@ -182,12 +187,14 @@ El repositorio público actual solo contiene este README y no es suficiente para
 .\scripts\setup.ps1
 $env:HTTP_PORT = "8090"
 docker compose up -d postgres redis
+docker compose build nodered
 docker compose run --rm migrate
+docker compose run --rm --no-deps -it --entrypoint node nodered /opt/gestor-deps/provision-admin.cjs
 docker compose up -d --build nodered evolution caddy
 docker compose ps
 ```
 
-El setup genera `.env` localmente con ACL restringida y una contraseña aleatoria para el editor Node-RED. Guardarla en un lugar seguro; no pegarla en tickets ni publicarla. Si el puerto 8080 ya está ocupado en Windows, como ocurre en el equipo de desarrollo, usar 8090 en la misma sesión de PowerShell antes de ejecutar Compose.
+El setup genera `.env` localmente con ACL restringida y una contraseña aleatoria para el editor Node-RED. Guardarla en un lugar seguro; no pegarla en tickets ni publicarla. El comando de aprovisionamiento crea una contraseña administrativa de negocio independiente, la solicita sin mostrarla y solo funciona si `admin_users` todavía está vacía; no cambia la contraseña del editor. Si el puerto 8080 ya está ocupado en Windows, como ocurre en el equipo de desarrollo, usar 8090 en la misma sesión de PowerShell antes de ejecutar Compose.
 
 V001 ya fue aplicada en la instalación local. V002 está escrita en el código y se aplicará al ejecutar el migrador; no borrar volúmenes al actualizar.
 
@@ -206,6 +213,8 @@ No tunelar el puerto del editor con ngrok. Los webhooks internos se comunicarán
 - El archivo `.env` contiene secretos y está excluido de Git.
 - No publicar contraseñas, tokens, QR, sesiones, `flows_cred.json`, logs sensibles ni backups con datos personales.
 - PostgreSQL y Redis no publican puertos al host; los puertos administrativos locales deben mantenerse restringidos.
+- Las sesiones administrativas usan cookies `HttpOnly`, `SameSite=Strict`, expiración de 8 horas y tokens almacenados como SHA-256; el login aplica límites temporales en memoria que se reinician al reiniciar Node-RED.
+- La cookie `Secure` se activa con `SESSION_COOKIE_SECURE=true` al usar HTTPS; en desarrollo local HTTP permanece desactivada.
 - No exponer el editor Node-RED mediante ngrok.
 - La integración con WhatsApp no se presenta como oficial ni libre de restricciones.
 
@@ -222,7 +231,7 @@ node --test tests/catalog-service.test.cjs tests/order-service.test.cjs
 node tests/validate-static.cjs
 ```
 
-Último resultado local registrado: 6 pruebas unitarias aprobadas (2 de catálogo y 4 de pedidos); validación estática aprobada. Son pruebas de módulos con base simulada y análisis del JSON/SQL. No sustituyen las pruebas de integración con PostgreSQL ni una conversación real de WhatsApp.
+Último resultado local registrado antes de añadir el login administrativo: 6 pruebas unitarias aprobadas (2 de catálogo y 4 de pedidos) y validación estática aprobada. Los cambios recientes de autenticación y frontend aún requieren verificación; no se han probado con PostgreSQL ni con una sesión real. Las pruebas previas no sustituyen la integración.
 
 ## Mantenimiento y recuperación
 
