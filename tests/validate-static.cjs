@@ -49,4 +49,10 @@ assert.match(orderMigration, /SECURITY DEFINER/g, 'Order functions must execute 
 assert.match(orderMigration, /FOR UPDATE/g, 'Order operations must lock the order row');
 assert.match(orderMigration, /ON CONFLICT \(idempotency_key\) DO NOTHING/i, 'Confirmation outbox insertion must be idempotent');
 
-console.log(`PASS: ${flows.length} flow nodes, ${functions.length} Function node(s) compile, dependency lock matches, core schema and order transaction functions present.`);
+const catalogFlow = flows.find((node) => node.type === 'http in' && node.url === '/api/v1/catalog');
+assert(catalogFlow && catalogFlow.method === 'get', 'Public catalog must be read-only GET');
+const catalogService = fs.readFileSync(path.join(root, 'nodered/modules/catalog-service.cjs'), 'utf8');
+assert.match(catalogService, /LIMIT \$1/, 'Catalog query must parameterize its row limit');
+assert.match(catalogService, /pv\.current_price::text/, 'Catalog prices must preserve decimal precision');
+
+console.log(`PASS: ${flows.length} flow nodes (${functions.length} Function nodes), dependency lock, core schema, order functions and read-only catalog endpoint verified.`);

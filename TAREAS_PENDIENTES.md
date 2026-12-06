@@ -21,8 +21,10 @@
 
 - [x] Preparar en V002 operaciones SQL transaccionales para cliente/borrador, partidas, recálculo monetario y confirmación con outbox (pendiente aplicar migración).
 - [x] Añadir módulo Node de pedidos con SQL parametrizado y validaciones, con pruebas unitarias.
+- [x] Implementar consulta pública GET `/api/v1/catalog` con límite estricto y precios decimales como texto.
+- [x] Probar servicios de catálogo y pedidos: 6 pruebas unitarias aprobadas.
 - [ ] Aplicar V002 y comprobar repetición idempotente del migrador.
-- [ ] Reconstruir Node-RED y probar módulo contra PostgreSQL real.
+- [ ] Reconstruir Node-RED y probar catálogo y pedidos contra PostgreSQL real.
 - [ ] Crear funciones idempotentes para recibir eventos y procesamiento de conversación dentro de transacción.
 - [ ] Crear worker outbox con reclamo `SKIP LOCKED`, lease, backoff y clasificación de errores.
 - [ ] Terminar reglas de transición y matriz de permisos, con configuración comercial explícita.

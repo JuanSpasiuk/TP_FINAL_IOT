@@ -58,3 +58,11 @@
 - `settings.js` ahora expone el servicio a Function nodes y mantiene pool limitado a 5 conexiones; Dockerfile incluye el módulo en reconstrucciones futuras.
 - `node --test tests/order-service.test.cjs`: 4 aprobadas, 0 fallidas. `node tests/validate-static.cjs`: PASS.
 - Límite: no conectado a endpoint ni ejecutado contra PostgreSQL real; V002 debe aplicarse y Node-RED reconstruirse/recrearse antes de usar el servicio.
+
+## 2026-12-05 — Endpoint de lectura del catálogo
+
+- Añadido `catalog-service.cjs`: devuelve solo productos y variantes activos, limita a 100 y usa parámetro SQL para LIMIT. Precio JSON se entrega como texto decimal para no perder precisión.
+- Añadida ruta Node-RED GET `/api/v1/catalog`; es read-only y no revela pedidos ni datos de clientes. Errores de backend devuelven JSON genérico sin detalle interno.
+- El Function node usa patrón Node-RED `node.send()`/`node.done()` para trabajo asíncrono. Fuente oficial: https://nodered.org/docs/user-guide/writing-functions
+- La imagen necesitará rebuild/recreate y V002 aún no aplicada; servicio activo sigue solo con `/healthz`.
+- Pruebas locales: 6 unitarias aprobadas (catálogo 2, pedidos 4) y validación estática PASS.

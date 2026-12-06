@@ -53,5 +53,60 @@
     "x": 620,
     "y": 120,
     "wires": []
+  },
+  {
+    "id": "a200000000000005",
+    "type": "tab",
+    "label": "01 - Catálogo público",
+    "disabled": false,
+    "info": "Consulta de lectura del catálogo activo. No entrega datos de clientes ni pedidos."
+  },
+  {
+    "id": "a200000000000006",
+    "type": "http in",
+    "z": "a200000000000005",
+    "name": "Listar catálogo",
+    "url": "/api/v1/catalog",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 120,
+    "wires": [
+      [
+        "a200000000000007"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000007",
+    "type": "function",
+    "z": "a200000000000005",
+    "name": "Consultar catálogo en PostgreSQL",
+    "func": "const service = global.get('catalogService');\nif (!service) {\n    msg.statusCode = 503;\n    msg.headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };\n    msg.payload = { error: { code: 'SERVICE_UNAVAILABLE', message: 'El catálogo no está disponible.' } };\n    return msg;\n}\nservice.listCatalog({ limit: 100 }).then((items) => {\n    msg.statusCode = 200;\n    msg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };\n    msg.payload = { items };\n    node.send(msg);\n    node.done();\n}).catch(() => {\n    msg.statusCode = 500;\n    msg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };\n    msg.payload = { error: { code: 'CATALOG_UNAVAILABLE', message: 'No se pudo consultar el catálogo.' } };\n    node.send(msg);\n    node.done();\n});\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 120,
+    "wires": [
+      [
+        "a200000000000008"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000008",
+    "type": "http response",
+    "z": "a200000000000005",
+    "name": "Responder catálogo",
+    "statusCode": "",
+    "headers": {},
+    "x": 730,
+    "y": 120,
+    "wires": []
   }
 ]

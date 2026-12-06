@@ -12,6 +12,6 @@
 
 ## Próximo trabajo
 
-El endpoint `/healthz` es la única función Node-RED; HTML continúa como placeholder. Se creó `postgres/migrations/002_order_transactions.sql` con funciones para borrador persistente, agregar variante y confirmar + outbox; pasó chequeo estático, pero aún no se ejecutó en DB. Próximo paso al retomar: `docker compose run --rm migrate` y comprobar salida `Aplicada: 002_order_transactions.sql`. Después cablear las funciones desde Node-RED, login administrativo/API versionada, webhook Evolution, máquina de conversación y panel. No usar datos reales.
+La imagen activa de Node-RED todavía solo tiene `/healthz`; el código fuente agrega GET `/api/v1/catalog` con consulta read-only y módulos `catalog-service.cjs`/`order-service.cjs`, pero requiere rebuild/recreate. V002 contiene funciones de borrador, partidas y confirmación/outbox y aún no se aplicó. Siguiente: aplicar migración (`docker compose run --rm migrate`), reconstruir Node-RED, reiniciar, confirmar salud y probar `GET /api/v1/catalog` con catálogo vacío; luego conectar operaciones de pedido/webhook y auth.
 
 Antes de cambiar el esquema, crear una nueva migración numerada; V001 ya se aplicó y debe considerarse inmutable. Consultar `ESTADO_PROYECTO.md`, `TAREAS_PENDIENTES.md`, `BITACORA.md`, `docs/DISENO_TECNICO.md` y `PRUEBAS.md`. No exponer Node-RED con ngrok; los webhooks usan DNS interno Compose.

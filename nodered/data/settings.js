@@ -8,6 +8,7 @@ for (const name of required) {
 }
 const { Pool } = require('pg');
 const { createOrderService } = require('/opt/gestor-deps/modules/order-service.cjs');
+const { createCatalogService } = require('/opt/gestor-deps/modules/catalog-service.cjs');
 const businessPool = new Pool({
     host: process.env.BUSINESS_DB_HOST,
     port: Number(process.env.BUSINESS_DB_PORT || 5432),
@@ -36,7 +37,8 @@ module.exports = {
     functionGlobalContext: {
         bcrypt: require("bcryptjs"),
         crypto: require("crypto"),
-        orderService: createOrderService(businessPool)
+        orderService: createOrderService(businessPool),
+        catalogService: createCatalogService(businessPool)
     },
     logging: { console: { level: "info", metrics: false, audit: false } }
 };
