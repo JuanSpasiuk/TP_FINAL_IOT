@@ -108,5 +108,905 @@
     "x": 730,
     "y": 120,
     "wires": []
+  },
+  {
+    "id": "a200000000000009",
+    "type": "tab",
+    "label": "02 - Sesiones administrativas",
+    "disabled": false,
+    "info": "Inicio y cierre de sesión del panel con cookie HttpOnly y token hasheado en PostgreSQL."
+  },
+  {
+    "id": "a20000000000000a",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Iniciar sesión administrativa",
+    "url": "/api/v1/admin/login",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 100,
+    "wires": [
+      [
+        "a20000000000000b"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000000b",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Validar credenciales y crear sesión",
+    "func": "const auth = global.get('adminAuthService');\nconst helpers = global.get('adminAuthHelpers');\nconst requestHeaders = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\nif (!helpers.isSameOrigin(requestHeaders)) {\n    msg.statusCode = 403;\n    msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } };\n    return msg;\n}\nif (!helpers.hasJsonContentType(requestHeaders)) {\n    msg.statusCode = 415;\n    msg.payload = { error: { code: 'JSON_REQUIRED', message: 'Envía la solicitud como JSON.' } };\n    return msg;\n}\nconst body = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};\nauth.login({ username: body.username, password: body.password, remoteAddress: msg.req && msg.req.socket && msg.req.socket.remoteAddress })\n    .then((session) => {\n        msg.statusCode = 200;\n        msg.headers['Set-Cookie'] = helpers.sessionCookie(session.token);\n        msg.payload = { user: session.user, expiresAt: session.expiresAt };\n        node.send(msg);\n        node.done();\n    })\n    .catch((error) => {\n        const status = error && (error.status === 401 || error.status === 429) ? error.status : 500;\n        msg.statusCode = status;\n        if (status === 429 && error.retryAfterSeconds) msg.headers['Retry-After'] = String(error.retryAfterSeconds);\n        msg.payload = status === 401 || status === 429\n            ? { error: { code: error.code, message: error.message } }\n            : { error: { code: 'AUTH_UNAVAILABLE', message: 'No se pudo iniciar sesión.' } };\n        node.send(msg);\n        node.done();\n    });\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 100,
+    "wires": [
+      [
+        "a20000000000000c"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000000c",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder inicio de sesión",
+    "statusCode": "",
+    "headers": {},
+    "x": 770,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "a20000000000000d",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Consultar sesión administrativa",
+    "url": "/api/v1/admin/session",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 200,
+    "wires": [
+      [
+        "a20000000000000e"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000000e",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Validar sesión administrativa",
+    "func": "const auth = global.get('adminAuthService');\nconst helpers = global.get('adminAuthHelpers');\nconst headers = msg.req && msg.req.headers || {};\nconst token = helpers.readSessionCookie(headers.cookie);\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\nif (!token) {\n    msg.statusCode = 401;\n    msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } };\n    return msg;\n}\nauth.getSession(token).then((session) => {\n    if (!session) {\n        msg.statusCode = 401;\n        msg.headers['Set-Cookie'] = helpers.sessionCookie('', { clear: true });\n        msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } };\n    } else {\n        msg.statusCode = 200;\n        msg.payload = session;\n    }\n    node.send(msg);\n    node.done();\n}).catch(() => {\n    msg.statusCode = 500;\n    msg.payload = { error: { code: 'AUTH_UNAVAILABLE', message: 'No se pudo consultar la sesión.' } };\n    node.send(msg);\n    node.done();\n});\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 200,
+    "wires": [
+      [
+        "a20000000000000f"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000000f",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder consulta de sesión",
+    "statusCode": "",
+    "headers": {},
+    "x": 770,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "a200000000000010",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Cerrar sesión administrativa",
+    "url": "/api/v1/admin/logout",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 300,
+    "wires": [
+      [
+        "a200000000000011"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000011",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Revocar sesión administrativa",
+    "func": "const auth = global.get('adminAuthService');\nconst helpers = global.get('adminAuthHelpers');\nconst requestHeaders = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Set-Cookie': helpers.sessionCookie('', { clear: true }) };\nif (!helpers.isSameOrigin(requestHeaders)) {\n    msg.statusCode = 403;\n    msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } };\n    return msg;\n}\nconst token = helpers.readSessionCookie(requestHeaders.cookie);\nauth.revokeSession(token).then(() => {\n    msg.statusCode = 204;\n    msg.payload = '';\n    node.send(msg);\n    node.done();\n}).catch(() => {\n    msg.statusCode = 500;\n    msg.payload = { error: { code: 'AUTH_UNAVAILABLE', message: 'No se pudo cerrar la sesión.' } };\n    node.send(msg);\n    node.done();\n});\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 300,
+    "wires": [
+      [
+        "a200000000000012"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000012",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder cierre de sesión",
+    "statusCode": "",
+    "headers": {},
+    "x": 770,
+    "y": 300,
+    "wires": []
+  },
+  {
+    "id": "a200000000000013",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Crear producto y variantes",
+    "url": "/api/v1/admin/products",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 420,
+    "wires": [
+      [
+        "a200000000000014"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000014",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar y guardar producto",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('catalogAdminService');\nconst requestHeaders = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        if (!auth.isSameOrigin(requestHeaders)) { msg.statusCode = 403; msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } }; }\n        else if (!auth.hasJsonContentType(requestHeaders)) { msg.statusCode = 415; msg.payload = { error: { code: 'JSON_REQUIRED', message: 'Envía la solicitud como JSON.' } }; }\n        else {\n            const session = await auth.resolveAdmin(requestHeaders);\n            if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n            else if (!auth.hasMinimumRole(session.user, 'ADMIN')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite modificar el catálogo.' } }; }\n            else {\n                const body = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};\n                const product = await service.createProduct({ adminId: session.user.id, name: body.name, description: body.description, variants: body.variants });\n                msg.statusCode = 201; msg.payload = { item: product };\n            }\n        }\n    } catch (error) {\n        const status = error && [400, 401, 404, 409].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'CATALOG_UNAVAILABLE', message: 'No se pudo guardar el producto.' } };\n    }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 420,
+    "wires": [
+      [
+        "a200000000000015"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000015",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder producto creado",
+    "statusCode": "",
+    "headers": {},
+    "x": 770,
+    "y": 420,
+    "wires": []
+  },
+  {
+    "id": "a200000000000016",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Actualizar precio de variante",
+    "url": "/api/v1/admin/variants/:id/price",
+    "method": "patch",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 520,
+    "wires": [
+      [
+        "a200000000000017"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000017",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar y guardar precio",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('catalogAdminService');\nconst requestHeaders = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        if (!auth.isSameOrigin(requestHeaders)) { msg.statusCode = 403; msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } }; }\n        else if (!auth.hasJsonContentType(requestHeaders)) { msg.statusCode = 415; msg.payload = { error: { code: 'JSON_REQUIRED', message: 'Envía la solicitud como JSON.' } }; }\n        else {\n            const session = await auth.resolveAdmin(requestHeaders);\n            if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n            else if (!auth.hasMinimumRole(session.user, 'ADMIN')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite modificar el catálogo.' } }; }\n            else {\n                const body = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};\n                const variant = await service.updateVariantPrice({ adminId: session.user.id, variantId: msg.req && msg.req.params && msg.req.params.id, price: body.price, expectedVersion: body.expectedVersion });\n                msg.statusCode = 200; msg.payload = { item: variant };\n            }\n        }\n    } catch (error) {\n        const status = error && [400, 401, 404, 409].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'CATALOG_UNAVAILABLE', message: 'No se pudo actualizar el precio.' } };\n    }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 520,
+    "wires": [
+      [
+        "a200000000000018"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000018",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder precio actualizado",
+    "statusCode": "",
+    "headers": {},
+    "x": 770,
+    "y": 520,
+    "wires": []
+  },
+  {
+    "id": "a200000000000019",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Archivar producto",
+    "url": "/api/v1/admin/products/:id/archive",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 620,
+    "wires": [
+      [
+        "a20000000000001a"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000001a",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar y archivar producto",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('catalogAdminService');\nconst requestHeaders = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        if (!auth.isSameOrigin(requestHeaders)) { msg.statusCode = 403; msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } }; }\n        else {\n            const session = await auth.resolveAdmin(requestHeaders);\n            if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n            else if (!auth.hasMinimumRole(session.user, 'ADMIN')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite modificar el catálogo.' } }; }\n            else {\n                const product = await service.archiveProduct({ adminId: session.user.id, productId: msg.req && msg.req.params && msg.req.params.id });\n                msg.statusCode = 200; msg.payload = { item: product };\n            }\n        }\n    } catch (error) {\n        const status = error && [400, 401, 404, 409].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'CATALOG_UNAVAILABLE', message: 'No se pudo archivar el producto.' } };\n    }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 620,
+    "wires": [
+      [
+        "a20000000000001b"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000001b",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder producto archivado",
+    "statusCode": "",
+    "headers": {},
+    "x": 770,
+    "y": 620,
+    "wires": []
+  },
+  {
+    "id": "a20000000000001c",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Listar pedidos administrativos",
+    "url": "/api/v1/admin/orders",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 760,
+    "wires": [
+      [
+        "a20000000000001d"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000001d",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar y listar pedidos",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('orderAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        const session = await auth.resolveAdmin(headers);\n        if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n        else if (!auth.hasMinimumRole(session.user, 'READ_ONLY')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite consultar pedidos.' } }; }\n        else {\n            const query = msg.req && msg.req.query || {};\n            const limitText = query.limit === undefined ? '25' : String(query.limit);\n            const limit = /^[0-9]{1,3}$/.test(limitText) ? Number(limitText) : NaN;\n            const page = await service.listOrders({ status: query.status || null, limit, cursor: query.cursor || null });\n            msg.statusCode = 200; msg.payload = page;\n        }\n    } catch (error) {\n        const status = error && error.status === 400 ? 400 : 500;\n        msg.statusCode = status;\n        msg.payload = status === 400 ? { error: { code: error.code, message: error.message } } : { error: { code: 'ORDERS_UNAVAILABLE', message: 'No se pudieron consultar los pedidos.' } };\n    }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 760,
+    "wires": [
+      [
+        "a20000000000001e"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000001e",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder lista de pedidos",
+    "statusCode": "",
+    "headers": {},
+    "x": 770,
+    "y": 760,
+    "wires": []
+  },
+  {
+    "id": "a20000000000001f",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Consultar pedido administrativo",
+    "url": "/api/v1/admin/orders/:id",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 860,
+    "wires": [
+      [
+        "a200000000000020"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000020",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar detalle de pedido",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('orderAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        const session = await auth.resolveAdmin(headers);\n        if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n        else if (!auth.hasMinimumRole(session.user, 'READ_ONLY')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite consultar pedidos.' } }; }\n        else {\n            const order = await service.getOrder(msg.req && msg.req.params && msg.req.params.id);\n            msg.statusCode = 200; msg.payload = { item: order };\n        }\n    } catch (error) {\n        const status = error && [400, 404].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'ORDERS_UNAVAILABLE', message: 'No se pudo consultar el pedido.' } };\n    }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 860,
+    "wires": [
+      [
+        "a200000000000021"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000021",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder detalle de pedido",
+    "statusCode": "",
+    "headers": {},
+    "x": 770,
+    "y": 860,
+    "wires": []
+  },
+  {
+    "id": "a200000000000022",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Actualizar estado del pedido",
+    "url": "/api/v1/admin/orders/:id/status",
+    "method": "patch",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 960,
+    "wires": [
+      [
+        "a200000000000023"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000023",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar transición de pedido",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('orderAdminService');\nconst requestHeaders = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        if (!auth.isSameOrigin(requestHeaders)) { msg.statusCode = 403; msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } }; }\n        else if (!auth.hasJsonContentType(requestHeaders)) { msg.statusCode = 415; msg.payload = { error: { code: 'JSON_REQUIRED', message: 'Envía la solicitud como JSON.' } }; }\n        else {\n            const session = await auth.resolveAdmin(requestHeaders);\n            if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n            else if (!auth.hasMinimumRole(session.user, 'OPERATOR')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite actualizar pedidos.' } }; }\n            else {\n                const body = msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) ? msg.payload : {};\n                const order = await service.updateStatus({ adminId: session.user.id, orderId: msg.req && msg.req.params && msg.req.params.id, status: body.status, expectedVersion: body.expectedVersion });\n                msg.statusCode = 200; msg.payload = { item: order };\n            }\n        }\n    } catch (error) {\n        const status = error && [400, 404, 409].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'ORDERS_UNAVAILABLE', message: 'No se pudo actualizar el pedido.' } };\n    }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 960,
+    "wires": [
+      [
+        "a200000000000024"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000024",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder estado actualizado",
+    "statusCode": "",
+    "headers": {},
+    "x": 770,
+    "y": 960,
+    "wires": []
+  },
+  {
+    "id": "a200000000000025",
+    "type": "tab",
+    "label": "03 - Webhook Evolution API",
+    "disabled": false,
+    "info": "Recepción autenticada e idempotente de MESSAGES_UPSERT. Solo guarda mensajes directos normalizados; no persiste el payload íntegro del proveedor."
+  },
+  {
+    "id": "a200000000000026",
+    "type": "http in",
+    "z": "a200000000000025",
+    "name": "Recibir evento Evolution",
+    "url": "/webhook/evolution",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 140,
+    "wires": [
+      [
+        "a200000000000027"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000027",
+    "type": "function",
+    "z": "a200000000000025",
+    "name": "Autenticar y deduplicar evento",
+    "func": "const service = global.get('evolutionWebhookService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\nservice.ingest({ payload: msg.payload, token: headers['x-gestor-webhook-token'] }).then((result) => {\n    msg.statusCode = 202;\n    msg.payload = { ok: true, ...result };\n    node.send(msg);\n    node.done();\n}).catch((error) => {\n    const status = error && [400, 401, 403, 413].includes(error.status) ? error.status : 500;\n    msg.statusCode = status;\n    msg.payload = status < 500\n        ? { error: { code: error.code, message: error.message } }\n        : { error: { code: 'WEBHOOK_UNAVAILABLE', message: 'No se pudo aceptar el evento.' } };\n    node.send(msg);\n    node.done();\n});\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 140,
+    "wires": [
+      [
+        "a200000000000028"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000028",
+    "type": "http response",
+    "z": "a200000000000025",
+    "name": "Responder webhook aceptado",
+    "statusCode": "",
+    "headers": {},
+    "x": 740,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "a200000000000029",
+    "type": "tab",
+    "label": "04 - Procesamiento de mensajes",
+    "disabled": false,
+    "info": "Procesa eventos recibidos y entrega respuestas a Evolution API. El envío queda pausado hasta habilitarlo en .env."
+  },
+  {
+    "id": "a20000000000002a",
+    "type": "inject",
+    "z": "a200000000000029",
+    "name": "Revisar mensajes entrantes",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "3",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 190,
+    "y": 120,
+    "wires": [
+      [
+        "a20000000000002b"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000002b",
+    "type": "function",
+    "z": "a200000000000029",
+    "name": "Procesar evento entrante",
+    "func": "const service = global.get('conversationService');\nif (!service) { node.status({ fill: 'red', shape: 'ring', text: 'Servicio no disponible' }); return; }\nservice.processNext().then((result) => {\n    if (result.processed) node.status({ fill: result.retrying ? 'yellow' : 'green', shape: 'dot', text: result.retrying ? 'Evento reintentará' : 'Evento procesado' });\n    else node.status({ fill: 'grey', shape: 'ring', text: 'Cola vacía' });\n    node.done();\n}).catch(() => {\n    node.status({ fill: 'red', shape: 'ring', text: 'Error de base de datos' });\n    node.done();\n});\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "a20000000000002c",
+    "type": "inject",
+    "z": "a200000000000029",
+    "name": "Revisar respuestas pendientes",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "3",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "2",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 200,
+    "y": 220,
+    "wires": [
+      [
+        "a20000000000002d"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000002d",
+    "type": "function",
+    "z": "a200000000000029",
+    "name": "Enviar respuesta pendiente",
+    "func": "const service = global.get('evolutionOutboxService');\nif (!service) { node.status({ fill: 'red', shape: 'ring', text: 'Servicio no disponible' }); return; }\nservice.processNext().then((result) => {\n    if (result.disabled) node.status({ fill: 'grey', shape: 'ring', text: 'Envío pausado' });\n    else if (result.sent) node.status({ fill: 'green', shape: 'dot', text: 'Mensaje aceptado por Evolution' });\n    else if (result.dead) node.status({ fill: 'red', shape: 'ring', text: 'Mensaje requiere revisión' });\n    else if (result.retrying) node.status({ fill: 'yellow', shape: 'ring', text: 'Mensaje reintentará' });\n    else node.status({ fill: 'grey', shape: 'ring', text: 'Cola vacía' });\n    node.done();\n}).catch(() => {\n    node.status({ fill: 'red', shape: 'ring', text: 'Error al procesar outbox' });\n    node.done();\n});\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 490,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "a20000000000002e",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Registrar movimiento de pago",
+    "url": "/api/v1/admin/orders/:id/payments",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1080,
+    "wires": [
+      [
+        "a20000000000002f"
+      ]
+    ]
+  },
+  {
+    "id": "a20000000000002f",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar y registrar pago",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('paymentAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        if (!auth.isSameOrigin(headers)) { msg.statusCode = 403; msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } }; }\n        else if (!auth.hasJsonContentType(headers)) { msg.statusCode = 415; msg.payload = { error: { code: 'JSON_REQUIRED', message: 'Envía la solicitud como JSON.' } }; }\n        else {\n            const session = await auth.resolveAdmin(headers);\n            if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n            else {\n                const body = msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) ? msg.payload : {};\n                if (!auth.hasMinimumRole(session.user, 'OPERATOR')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite registrar pagos.' } }; }\n                else if (body.kind === 'REFUND' && !auth.hasMinimumRole(session.user, 'ADMIN')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Solo ADMIN u OWNER puede registrar reembolsos.' } }; }\n                else {\n                    const item = await service.createPayment({ adminId: session.user.id, orderId: msg.req && msg.req.params && msg.req.params.id, kind: body.kind, amount: body.amount, currency: body.currency, reference: body.reference, note: body.note, idempotencyKey: body.idempotencyKey });\n                    msg.statusCode = 201; msg.payload = { item };\n                }\n            }\n        }\n    } catch (error) {\n        const status = error && [400, 404, 409].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'PAYMENTS_UNAVAILABLE', message: 'No se pudo registrar el movimiento.' } };\n    }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1080,
+    "wires": [
+      [
+        "a200000000000030"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000030",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder registro de pago",
+    "statusCode": "",
+    "headers": {},
+    "x": 790,
+    "y": 1080,
+    "wires": []
+  },
+  {
+    "id": "a200000000000031",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Cambiar estado de pago",
+    "url": "/api/v1/admin/payments/:id/status",
+    "method": "patch",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1180,
+    "wires": [
+      [
+        "a200000000000032"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000032",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar estado de pago",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('paymentAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        if (!auth.isSameOrigin(headers)) { msg.statusCode = 403; msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } }; }\n        else if (!auth.hasJsonContentType(headers)) { msg.statusCode = 415; msg.payload = { error: { code: 'JSON_REQUIRED', message: 'Envía la solicitud como JSON.' } }; }\n        else {\n            const session = await auth.resolveAdmin(headers);\n            if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n            else if (!auth.hasMinimumRole(session.user, 'ADMIN')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Solo ADMIN u OWNER puede confirmar o rechazar pagos.' } }; }\n            else {\n                const body = msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) ? msg.payload : {};\n                const item = await service.updateStatus({ adminId: session.user.id, paymentId: msg.req && msg.req.params && msg.req.params.id, status: body.status });\n                msg.statusCode = 200; msg.payload = { item };\n            }\n        }\n    } catch (error) {\n        const status = error && [400, 404, 409].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'PAYMENTS_UNAVAILABLE', message: 'No se pudo actualizar el pago.' } };\n    }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1180,
+    "wires": [
+      [
+        "a200000000000033"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000033",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder estado de pago",
+    "statusCode": "",
+    "headers": {},
+    "x": 790,
+    "y": 1180,
+    "wires": []
+  },
+  {
+    "id": "a200000000000034",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Listar clientes administrativos",
+    "url": "/api/v1/admin/customers",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1240,
+    "wires": [
+      [
+        "a200000000000035"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000035",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar y listar clientes",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('customerAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        const session = await auth.resolveAdmin(headers);\n        if (!session) {\n            msg.statusCode = 401;\n            msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true });\n            msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } };\n        } else if (!auth.hasMinimumRole(session.user, 'READ_ONLY')) {\n            msg.statusCode = 403;\n            msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite consultar clientes.' } };\n        } else {\n            const params = msg.req && msg.req.query || {};\n            const page = await service.listCustomers({ query: params.q || '', limit: params.limit === undefined ? 25 : Number(params.limit), cursor: params.cursor || null });\n            msg.statusCode = 200;\n            msg.payload = page;\n        }\n    } catch (error) {\n        const status = error && [400].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'CUSTOMERS_UNAVAILABLE', message: 'No se pudieron consultar los clientes.' } };\n    }\n    node.send(msg);\n    node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1240,
+    "wires": [
+      [
+        "a200000000000036"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000036",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder lista de clientes",
+    "statusCode": "",
+    "headers": {},
+    "x": 790,
+    "y": 1240,
+    "wires": []
+  },
+  {
+    "id": "a200000000000037",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Historial de pedidos del cliente",
+    "url": "/api/v1/admin/customers/:id/orders",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1320,
+    "wires": [
+      [
+        "a200000000000038"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000038",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar historial del cliente",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('customerAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        const session = await auth.resolveAdmin(headers);\n        if (!session) {\n            msg.statusCode = 401;\n            msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true });\n            msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } };\n        } else if (!auth.hasMinimumRole(session.user, 'READ_ONLY')) {\n            msg.statusCode = 403;\n            msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite consultar clientes.' } };\n        } else {\n            const params = msg.req && msg.req.query || {};\n            const item = await service.getCustomerHistory({ customerId: msg.req && msg.req.params && msg.req.params.id, limit: params.limit === undefined ? 25 : Number(params.limit), cursor: params.cursor || null });\n            msg.statusCode = 200;\n            msg.payload = { item };\n        }\n    } catch (error) {\n        const status = error && [400, 404].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'CUSTOMERS_UNAVAILABLE', message: 'No se pudo consultar el historial del cliente.' } };\n    }\n    node.send(msg);\n    node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1320,
+    "wires": [
+      [
+        "a200000000000039"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000039",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder historial del cliente",
+    "statusCode": "",
+    "headers": {},
+    "x": 790,
+    "y": 1320,
+    "wires": []
+  },
+  {
+    "id": "a200000000000040",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Actualizar nombre de cliente",
+    "url": "/api/v1/admin/customers/:id",
+    "method": "patch",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1400,
+    "wires": [
+      [
+        "a200000000000041"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000041",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar y actualizar cliente",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('customerAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        if (!auth.isSameOrigin(headers)) {\n            msg.statusCode = 403;\n            msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } };\n        } else if (!auth.hasJsonContentType(headers)) {\n            msg.statusCode = 415;\n            msg.payload = { error: { code: 'JSON_REQUIRED', message: 'Envía la solicitud como JSON.' } };\n        } else {\n            const session = await auth.resolveAdmin(headers);\n            if (!session) {\n                msg.statusCode = 401;\n                msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true });\n                msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } };\n            } else if (!auth.hasMinimumRole(session.user, 'ADMIN')) {\n                msg.statusCode = 403;\n                msg.payload = { error: { code: 'FORBIDDEN', message: 'Solo ADMIN u OWNER puede actualizar clientes.' } };\n            } else {\n                const body = msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) ? msg.payload : {};\n                const item = await service.updateCustomer({ adminId: session.user.id, customerId: msg.req && msg.req.params && msg.req.params.id, displayName: body.displayName, expectedDisplayName: body.expectedDisplayName });\n                msg.statusCode = 200;\n                msg.payload = { item };\n            }\n        }\n    } catch (error) {\n        const status = error && [400, 404, 409].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'CUSTOMERS_UNAVAILABLE', message: 'No se pudo actualizar el cliente.' } };\n    }\n    node.send(msg);\n    node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1400,
+    "wires": [
+      [
+        "a200000000000042"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000042",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder cliente actualizado",
+    "statusCode": "",
+    "headers": {},
+    "x": 790,
+    "y": 1400,
+    "wires": []
+  },
+  {
+    "id": "a200000000000043",
+    "type": "http in",
+    "z": "a200000000000009",
+    "name": "Consultar métricas administrativas",
+    "url": "/api/v1/admin/metrics",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1480,
+    "wires": [
+      [
+        "a200000000000044"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000044",
+    "type": "function",
+    "z": "a200000000000009",
+    "name": "Autorizar consulta de métricas",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('metricsAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        const session = await auth.resolveAdmin(headers);\n        if (!session) {\n            msg.statusCode = 401;\n            msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true });\n            msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } };\n        } else if (!auth.hasMinimumRole(session.user, 'READ_ONLY')) {\n            msg.statusCode = 403;\n            msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite consultar métricas.' } };\n        } else {\n            const params = msg.req && msg.req.query || {};\n            const data = await service.getOverview({ days: params.days === undefined ? 30 : Number(params.days) });\n            msg.statusCode = 200;\n            msg.payload = { item: data };\n        }\n    } catch (error) {\n        const status = error && [400, 503].includes(error.status) ? error.status : 500;\n        msg.statusCode = status;\n        msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'METRICS_UNAVAILABLE', message: 'No se pudieron consultar las métricas.' } };\n    }\n    node.send(msg);\n    node.done();\n})();\nreturn;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1480,
+    "wires": [
+      [
+        "a200000000000045"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000045",
+    "type": "http response",
+    "z": "a200000000000009",
+    "name": "Responder métricas",
+    "statusCode": "",
+    "headers": {},
+    "x": 790,
+    "y": 1480,
+    "wires": []
+  },
+  {
+    "id": "a200000000000046", "type": "http in", "z": "a200000000000009",
+    "name": "Iniciar vinculación Evolution", "url": "/api/v1/admin/evolution/pairing", "method": "post", "upload": false,
+    "swaggerDoc": "", "x": 180, "y": 1560, "wires": [["a200000000000047"]]
+  },
+  {
+    "id": "a200000000000047", "type": "function", "z": "a200000000000009",
+    "name": "Autorizar QR de Evolution",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('evolutionInstanceAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store, private', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        if (!auth.isSameOrigin(headers)) { msg.statusCode = 403; msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } }; }\n        else {\n            const session = await auth.resolveAdmin(headers);\n            if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n            else if (!auth.hasMinimumRole(session.user, 'ADMIN')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite vincular WhatsApp.' } }; }\n            else { const result = await service.startPairing(); msg.statusCode = 200; msg.payload = { item: result }; }\n        }\n    } catch (error) { const status = error && [404, 502].includes(error.status) ? error.status : 502; msg.statusCode = status; msg.payload = { error: { code: error.code || 'EVOLUTION_UNAVAILABLE', message: error.message || 'No se pudo iniciar la vinculación.' } }; }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1, "timeout": 0, "noerr": 0, "initialize": "", "finalize": "", "libs": [], "x": 470, "y": 1560,
+    "wires": [["a200000000000048"]]
+  },
+  {
+    "id": "a200000000000048", "type": "http response", "z": "a200000000000009",
+    "name": "Responder QR de Evolution", "statusCode": "", "headers": {}, "x": 790, "y": 1560, "wires": []
+  }
+,
+  {
+    "id": "a200000000000049", "type": "http in", "z": "a200000000000009",
+    "name": "Editar producto y variantes", "url": "/api/v1/admin/products/:id", "method": "patch",
+    "upload": false, "swaggerDoc": "", "x": 180, "y": 700, "wires": [["a200000000000050"]]
+  },
+  {
+    "id": "a200000000000050", "type": "function", "z": "a200000000000009",
+    "name": "Autorizar y editar producto",
+    "func": "const auth = global.get('adminAuthHelpers');\nconst service = global.get('catalogAdminService');\nconst headers = msg.req && msg.req.headers || {};\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };\n(async () => {\n    try {\n        if (!auth.isSameOrigin(headers)) { msg.statusCode = 403; msg.payload = { error: { code: 'ORIGIN_REJECTED', message: 'Origen no permitido.' } }; }\n        else if (!auth.hasJsonContentType(headers)) { msg.statusCode = 415; msg.payload = { error: { code: 'JSON_REQUIRED', message: 'Envía la solicitud como JSON.' } }; }\n        else {\n            const session = await auth.resolveAdmin(headers);\n            if (!session) { msg.statusCode = 401; msg.headers['Set-Cookie'] = auth.sessionCookie('', { clear: true }); msg.payload = { error: { code: 'UNAUTHENTICATED', message: 'Inicia sesión para continuar.' } }; }\n            else if (!auth.hasMinimumRole(session.user, 'ADMIN')) { msg.statusCode = 403; msg.payload = { error: { code: 'FORBIDDEN', message: 'Tu rol no permite modificar el catálogo.' } }; }\n            else { const body = msg.payload && typeof msg.payload === 'object' ? msg.payload : {}; const item = await service.updateProduct({ adminId: session.user.id, productId: msg.req?.params?.id, name: body.name, description: body.description, variants: body.variants }); msg.statusCode = 200; msg.payload = { item }; }\n        }\n    } catch (error) { const status = error && [400, 401, 404, 409].includes(error.status) ? error.status : 500; msg.statusCode = status; msg.payload = status < 500 ? { error: { code: error.code, message: error.message } } : { error: { code: 'CATALOG_UNAVAILABLE', message: 'No se pudo editar el producto.' } }; }\n    node.send(msg); node.done();\n})();\nreturn;",
+    "outputs": 1, "timeout": 0, "noerr": 0, "initialize": "", "finalize": "", "libs": [], "x": 470, "y": 700,
+    "wires": [["a200000000000051"]]
+  },
+  {
+    "id": "a200000000000051", "type": "http response", "z": "a200000000000009",
+    "name": "Responder edición de producto", "statusCode": "", "headers": {}, "x": 790, "y": 700, "wires": []
   }
 ]

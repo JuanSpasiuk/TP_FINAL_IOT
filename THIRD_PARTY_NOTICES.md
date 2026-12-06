@@ -30,3 +30,7 @@ SOFTWARE.
 ## Obligaciones de Evolution API
 
 La versión candidata 2.3.8 declara Apache-2.0 con condiciones adicionales. El sistema deberá mostrar claramente a administradores que utiliza Evolution API y conservar sus avisos. No se integrará el frontend Evolution en el panel propio. Revisar el texto íntegro en https://github.com/evolution-foundation/evolution-api/blob/2.3.8/LICENSE antes de redistribuir.
+
+## Chart.js 4.6.2
+
+El panel sirve localmente el bundle UMD de Chart.js 4.6.2 para los gráficos administrativos. Chart.js se distribuye bajo MIT; se conserva el aviso íntegro junto al archivo en `web/assets/chart-LICENSE.md`.

@@ -15,7 +15,7 @@ flowchart LR
   NG[ngrok opcional] -. solo callback web .-> C
 ```
 
-La base PostgreSQL del contenedor contiene dos bases separadas (`gestor_business` y `evolution`) y roles separados (`business_app`, `business_migrator`, `evolution_app`). Node-RED es el único componente con rol comercial. Redis no almacena fuente de verdad.
+La imagen local está fijada a PostgreSQL 17.12 y contiene dos bases separadas (`gestor_business` y `evolution`) con roles separados (`business_app`, `business_migrator`, `evolution_app`). Node-RED es el único componente con rol comercial. Redis no almacena fuente de verdad.
 
 ## Redes y exposición
 
@@ -32,4 +32,4 @@ El diseño registra cada webhook con clave externa única, procesa mutaciones co
 
 ## Estado implementado
 
-Compose y el esquema inicial están escritos. Existe endpoint de salud únicamente. La API, autenticación de negocio, chatbot, adaptador Evolution, worker outbox y panel aún no están conectados/implementados. Ver `ESTADO_PROYECTO.md` y `TAREAS_PENDIENTES.md`.
+El código local incluye API de auth/catálogo/pedidos/pagos, panel, webhook, máquina conversacional y worker outbox. Al 2026-12-06 V001–V004 están aplicadas, Node-RED se reconstruyó y los cinco contenedores aparecen saludables. Faltan recorridos funcionales y vincular una instancia WhatsApp; el envío saliente sigue pausado. Consulta `ESTADO_PROYECTO.md`, `TAREAS_PENDIENTES.md` y `docs/BASE_DE_DATOS.md` para el estado detallado.

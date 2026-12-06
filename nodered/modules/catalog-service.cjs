@@ -27,7 +27,9 @@ function createCatalogService(database) {
             'name', pv.name,
             'unit', pv.unit_label,
             'price', pv.current_price::text,
-            'currency', pv.currency
+            'currency', pv.currency,
+            'stockQuantity', pv.stock_quantity::text,
+            'version', pv.version
           ) ORDER BY pv.name, pv.id) AS variants
         FROM products AS p
         JOIN product_variants AS pv

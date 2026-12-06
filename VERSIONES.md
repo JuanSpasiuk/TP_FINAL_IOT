@@ -1,13 +1,13 @@
-# VERSIONES.md — combinación candidata
+# VERSIONES.md — baseline del proyecto
 
-**Consulta:** 2026-12-05. Son versiones candidatas para probar, no una afirmación de que el stack ya fue instalado o validado en conjunto. Se deben fijar tags inmutables/digests al construir imágenes y confirmar la compatibilidad de Evolution API y los nodos Node-RED en integración antes de dar por terminada Fase 3.
+**Consulta:** 2026-12-05; actualización de Chart.js 2026-12-06. Estas son las versiones seleccionadas por Compose y el lockfile. Los tags están fijados, aunque todavía no se sustituyeron por digests.
 
 | Componente | Selección candidata | Motivo y riesgo pendiente |
 |---|---|---|
-| Node-RED | `nodered/node-red:5.0.10-24` | Node-RED 5 es la rama activa; la imagen usa Node 24. Probar `node-red-contrib-postgresql` 0.16.2 con NR5 antes de cerrar. |
+| Node-RED | `nodered/node-red:5.0.10-24` | Confirmado en los logs compartidos por el propietario. La imagen debe reconstruirse para cargar los últimos módulos y validar compatibilidad con Node-RED 5. |
 | Node.js | 24.x LTS (dentro de imagen Node-RED) | NR5 recomienda Node 24 y lo soporta. No instalar Node global para el producto. |
-| Evolution API | `evoapicloud/evolution-api:v2.3.8` | Último patch publicado de la rama 2.3 consultado, corrige incidentes Baileys; usa Node 24 en su Dockerfile. 2.4.0 requiere activación en servidor de licencias, dependencia operativa que se evita en este primer MVP. La versión 2.3.8 también exige avisar claramente a administradores sobre el uso de Evolution API; añadir aviso visible y THIRD_PARTY_NOTICES. Mantener revisión de seguridad y reevaluar 2.4 antes de producción. |
-| PostgreSQL | `postgres:17.12-alpine` | Rama soportada hasta nov-2029, patch reciente y mayor madurez que 19.0 (liberado el 19-nov-2026). Evita asumir soporte de Prisma/Evolution para el major recién salido. |
+| Evolution API | `evoapicloud/evolution-api:v2.3.8` | El propietario reportó la versión saludable en Docker. El aviso visible para administradores está en el pie del panel y los detalles en `THIRD_PARTY_NOTICES.md`. La cuenta sigue sin vincular y el webhook debe configurarse. |
+| PostgreSQL | `postgres:17.12-alpine` | Versión acordada y fijada para la base comercial y la de Evolution. El propietario informó que el servicio Docker estaba saludable y aplicó V001. No usar el PostgreSQL 19 independiente de Windows para este proyecto. |
 | Redis | `redis:7.2.17-alpine` | Rama 7.2 con soporte extendido y patch de seguridad vigente; Redis 7.2 y anteriores pueden recibir parches de seguridad bajo BSD-3 según aviso del proyecto. Verificar con Evolution API en Compose. |
 | Caddy | `caddy:2.11.9-alpine` | Patch estable 2.11 más reciente verificado al 5-dic-2026. |
 | Chart.js | `4.6.2` | Versión actual documentada por sitio oficial; vendorizada y con licencia incluida si se distribuye localmente. |
@@ -23,6 +23,8 @@
 - Node-RED Docker tags: https://github.com/node-red/node-red-docker
 - Node.js releases: https://nodejs.org/en/about/previous-releases
 - Evolution API releases: https://github.com/evolution-foundation/evolution-api/releases
+- Evolution API 2.3.8 text-message DTO at pinned release commit: https://github.com/evolution-foundation/evolution-api/blob/182c255/src/api/dto/sendMessage.dto.ts
+- Evolution API 2.3.8 webhook controller at pinned release commit: https://github.com/evolution-foundation/evolution-api/blob/182c255/src/api/integrations/event/webhook/webhook.controller.ts
 - Evolution API 2.3.8 license: https://github.com/evolution-foundation/evolution-api/blob/2.3.8/LICENSE
 - Evolution API 2.3.8 Dockerfile: https://github.com/evolution-foundation/evolution-api/blob/2.3.8/Dockerfile
 - PostgreSQL version support: https://www.postgresql.org/support/versioning/

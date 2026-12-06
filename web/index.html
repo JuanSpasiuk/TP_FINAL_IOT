@@ -1,4 +1,178 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Gestor de pedidos</title>
-<style>:root{font-family:system-ui,sans-serif;background:#f5f7fa;color:#172333}body{margin:0;min-height:100vh;display:grid;place-items:center}main{max-width:38rem;margin:1.5rem;padding:2rem;background:#fff;border:1px solid #dce3eb;border-radius:1rem;box-shadow:0 1rem 3rem #17233312}h1{margin-top:0;font-size:clamp(1.6rem,4vw,2.4rem)}p{line-height:1.65}.status{display:inline-block;padding:.35rem .65rem;border-radius:999px;background:#e7f6ed;color:#17683b;font-size:.875rem;font-weight:650}</style></head>
-<body><main><span class="status">Entorno de desarrollo</span><h1>Gestor de pedidos</h1><p>La infraestructura inicial está en preparación. El panel aparecerá aquí cuando su autenticación y operaciones estén implementadas.</p></main></body></html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f3f6fb">
+  <title>Gestor de pedidos</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/chart.umd.min.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Gestor de pedidos, inicio">
+      <span class="brand-mark" aria-hidden="true">GP</span>
+      <span><strong>Gestor</strong><small>Pedidos por WhatsApp</small></span>
+    </a>
+    <span class="environment">Entorno local</span>
+  </header>
+
+  <main class="layout">
+    <section id="login-view" class="card login-card" aria-labelledby="login-title">
+      <div class="eyebrow">Acceso administrativo</div>
+      <h1 id="login-title">Bienvenido</h1>
+      <p class="intro">Inicia sesión para consultar las herramientas de gestión disponibles.</p>
+      <form id="login-form" autocomplete="on">
+        <label for="username">Usuario</label>
+        <input id="username" name="username" type="text" minlength="3" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="password">Contraseña</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button id="login-button" class="button primary" type="submit">Iniciar sesión</button>
+      </form>
+      <p id="login-message" class="notice" aria-live="polite" role="status"></p>
+    </section>
+
+    <section id="admin-view" class="admin-view" aria-labelledby="admin-title" hidden>
+      <div class="welcome-row">
+        <div>
+          <div class="eyebrow">Administración</div>
+          <h1 id="admin-title">Panel de gestión</h1>
+          <p class="intro">Sesión activa para <strong id="admin-identity"></strong>.</p>
+        </div>
+        <button id="logout-button" class="button secondary" type="button">Cerrar sesión</button>
+      </div>
+
+      <section class="card metrics-card" aria-labelledby="metrics-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">Resumen del negocio</div>
+            <h2 id="metrics-title">Métricas</h2>
+          </div>
+          <div class="metrics-actions">
+            <label for="metrics-period">Período</label>
+            <select id="metrics-period" aria-label="Período de las métricas">
+              <option value="7">Últimos 7 días</option>
+              <option value="30" selected>Últimos 30 días</option>
+              <option value="90">Últimos 90 días</option>
+            </select>
+            <button id="refresh-metrics" class="button secondary" type="button">Actualizar</button>
+          </div>
+        </div>
+        <p id="metrics-message" class="notice" aria-live="polite" role="status"></p>
+        <p id="metrics-empty-state" class="metrics-empty-state" aria-live="polite" role="status" hidden>No hay pedidos en este período. Los gráficos muestran los datos disponibles.</p>
+        <div class="metric-kpis" aria-label="Indicadores del negocio">
+          <article class="metric-kpi"><span>Pedidos del período</span><strong id="metric-orders">—</strong></article>
+          <article class="metric-kpi"><span>Pedidos abiertos</span><strong id="metric-open-orders">—</strong></article>
+          <article class="metric-kpi"><span>Clientes activos</span><strong id="metric-active-customers">—</strong></article>
+          <article class="metric-kpi"><span>Clientes nuevos</span><strong id="metric-new-customers">—</strong></article>
+        </div>
+        <div class="metrics-charts">
+          <article class="metric-chart-card">
+            <h3>Pedidos por día</h3>
+            <div class="chart-frame"><canvas id="orders-chart" role="img" aria-label="Gráfico de pedidos diarios"></canvas></div>
+          </article>
+          <article class="metric-chart-card">
+            <h3>Pedidos por estado</h3>
+            <div class="chart-frame doughnut-frame"><canvas id="status-chart" role="img" aria-label="Gráfico de pedidos por estado"></canvas></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="whatsapp-card" class="card whatsapp-card" aria-labelledby="whatsapp-title" hidden>
+        <div class="section-heading">
+          <div><div class="eyebrow">Conexión controlada</div><h2 id="whatsapp-title">WhatsApp de prueba</h2></div>
+        </div>
+        <p class="muted">Vincula un teléfono de prueba escaneando el QR. El envío saliente permanece desactivado; esta pantalla no muestra claves del proveedor.</p>
+        <button id="start-whatsapp-pairing" class="button primary" type="button">Crear instancia y mostrar QR</button>
+        <p id="whatsapp-message" class="notice" aria-live="polite" role="status"></p>
+        <img id="whatsapp-qr" class="whatsapp-qr" alt="Código QR temporal para vincular el teléfono" hidden>
+      </section>
+
+      <section class="card catalog-card" aria-labelledby="catalog-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">Consulta</div>
+            <h2 id="catalog-title">Catálogo</h2>
+          </div>
+          <button id="refresh-catalog" class="button secondary" type="button">Actualizar</button>
+        </div>
+        <p class="muted">Administra el catálogo si tu rol es OWNER o ADMIN. Los pedidos se reciben por la conversación de WhatsApp cuando la instancia queda conectada.</p>
+        <section id="product-create-section" class="product-create-section" aria-labelledby="create-product-title" hidden>
+          <h3 id="create-product-title">Agregar producto</h3>
+          <form id="product-form" class="product-form">
+            <label for="product-name">Nombre del producto</label>
+            <input id="product-name" name="name" maxlength="160" required>
+            <label for="product-description">Descripción (opcional)</label>
+            <textarea id="product-description" name="description" maxlength="10000" rows="2"></textarea>
+            <div class="variant-fields">
+              <div><label for="variant-name">Presentación</label><input id="variant-name" name="variantName" maxlength="160" placeholder="Ej.: tamaño o formato" required></div>
+              <div><label for="variant-unit">Unidad</label><input id="variant-unit" name="unit" maxlength="40" value="unidad" required></div>
+              <div><label for="variant-price">Precio</label><input id="variant-price" name="price" inputmode="decimal" placeholder="0.00" required></div>
+              <div><label for="variant-currency">Moneda</label><input id="variant-currency" name="currency" minlength="3" maxlength="3" placeholder="ARS" required></div>
+            </div>
+            <label for="variant-sku">SKU (opcional)</label>
+            <input id="variant-sku" name="sku" maxlength="80">
+            <label for="variant-stock">Stock disponible (opcional; vacío = sin control)</label>
+            <input id="variant-stock" name="stockQuantity" inputmode="decimal" placeholder="Ej.: 25 o 2.5">
+            <button class="button primary" type="submit">Guardar producto</button>
+          </form>
+          <p id="product-message" class="notice" aria-live="polite" role="status"></p>
+        </section>
+        <p id="catalog-message" class="notice" aria-live="polite" role="status"></p>
+        <div id="catalog-list" class="catalog-list"></div>
+      </section>
+
+      <section class="card orders-card" aria-labelledby="orders-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">Operación</div>
+            <h2 id="orders-title">Pedidos</h2>
+          </div>
+          <div class="order-actions">
+            <label class="filter-label" for="order-status-filter">Estado</label>
+            <select id="order-status-filter">
+              <option value="">Todos</option>
+              <option value="DRAFT">Borrador</option>
+              <option value="PENDING_CONFIRMATION">Pendiente de confirmación</option>
+              <option value="CONFIRMED">Confirmado</option>
+              <option value="CANCELLED">Cancelado</option>
+              <option value="DELIVERED">Entregado</option>
+            </select>
+            <button id="refresh-orders" class="button secondary" type="button">Actualizar</button>
+          </div>
+        </div>
+        <p class="muted">Los cambios de estado se guardan en PostgreSQL. Los avisos de cancelación y entrega se encolan; el envío permanece pausado hasta habilitarlo en la configuración.</p>
+        <p id="orders-message" class="notice" aria-live="polite" role="status"></p>
+        <div id="orders-list" class="orders-list"></div>
+        <button id="load-more-orders" class="button secondary load-more" type="button" hidden>Ver más pedidos</button>
+      </section>
+
+      <section class="card customers-card" aria-labelledby="customers-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">Relación con clientes</div>
+            <h2 id="customers-title">Clientes</h2>
+          </div>
+          <button id="refresh-customers" class="button secondary" type="button">Actualizar</button>
+        </div>
+        <p class="muted">Busca por nombre o teléfono y consulta el historial de pedidos. Los datos solo están disponibles para usuarios con sesión.</p>
+        <form id="customer-search-form" class="customer-search">
+          <label for="customer-search">Buscar cliente</label>
+          <input id="customer-search" name="query" type="search" maxlength="100" autocomplete="off" placeholder="Nombre o teléfono">
+          <button class="button secondary" type="submit">Buscar</button>
+        </form>
+        <p id="customers-message" class="notice" aria-live="polite" role="status"></p>
+        <div id="customers-list" class="customers-list"></div>
+        <button id="load-more-customers" class="button secondary load-more" type="button" hidden>Ver más clientes</button>
+      </section>
+    </section>
+  </main>
+
+  <footer>
+    <p>Aplicación local · Las sesiones expiran automáticamente.</p>
+    <p class="third-party-notice">Aviso para administradores: la integración de mensajería utiliza Evolution API 2.3.8 (Baileys); no es WhatsApp Business Platform oficial. Consulta la <a href="https://github.com/evolution-foundation/evolution-api/blob/2.3.8/LICENSE" target="_blank" rel="noopener noreferrer">licencia de Evolution API</a>.</p>
+  </footer>
+</body>
+</html>
