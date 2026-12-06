@@ -72,20 +72,23 @@ Las imágenes y dependencias se fijan por versión; no se usa `latest`. Evolutio
 - Según la salida de Docker Compose del propietario, PostgreSQL, Redis, Evolution API y Node-RED llegaron al estado `healthy`; Caddy inició.
 - La base de negocio `gestor_business` y la base interna `evolution` están separadas.
 - La migración `001_core.sql` se aplicó correctamente.
-- Node-RED expone actualmente el endpoint de salud `/healthz`; sus logs confirmaron el inicio de los flujos.
+- El contenedor actual de Node-RED expone `/healthz`; sus logs confirmaron el inicio de los flujos. El código fuente incorpora también GET `/api/v1/catalog`, todavía pendiente de cargar en el contenedor.
 - La página servida por Caddy continúa siendo una pantalla de estado, no el panel administrativo.
 
 ### Implementado en el código, pendiente de integración
 
 - El esquema inicial incluye clientes, catálogo, variantes, pedidos, partidas, pagos, conversaciones, eventos entrantes, outbox, usuarios, sesiones, configuración y auditoría.
 - La migración `002_order_transactions.sql` define operaciones transaccionales para crear/reutilizar borradores, agregar variantes y confirmar un pedido con registro outbox. Aún no se aplicó a la base activa.
-- El módulo `order-service.cjs` ejecuta consultas parametrizadas y valida teléfonos, identificadores, cantidades decimales y conflictos de versión.
-- Las pruebas unitarias locales del servicio pasaron: 4 aprobadas, 0 fallidas. La validación estática del flujo, dependencias y esquema también pasó.
+- El módulo `catalog-service.cjs` consulta solo productos y variantes activos, limita la respuesta a 100 filas y conserva importes como decimales de texto.
+- El módulo `order-service.cjs` prepara consultas parametrizadas para borradores, partidas y confirmación, con validación de teléfono, identificadores, cantidades decimales y versión.
+- El flujo fuente agrega GET `/api/v1/catalog` como lectura pública; aún requiere reconstruir/recrear Node-RED para quedar disponible en ejecución.
+- Pasaron 6 pruebas unitarias locales (2 de catálogo, 4 de pedidos) y la validación estática de 8 nodos/2 funciones. No equivalen a pruebas integradas con PostgreSQL.
 
 ### Pendiente
 
 - Aplicar y verificar la migración V002 en PostgreSQL.
-- Reconstruir Node-RED e integrar el módulo con endpoints protegidos.
+- Reconstruir/recrear Node-RED y comprobar GET `/api/v1/catalog` contra la base activa.
+- Proteger operaciones de escritura con autenticación/autorización antes de exponerlas como endpoints.
 - Implementar autenticación y autorización administrativa, API de clientes/productos/pedidos/pagos y panel web.
 - Implementar el webhook Evolution, normalización real de payloads, máquina conversacional, deduplicación y worker outbox.
 - Probar recorridos funcionales, reintentos, seguridad, persistencia y restauración de backups.
