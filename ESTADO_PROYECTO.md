@@ -11,7 +11,7 @@
 - **No implementado:** endpoints Node-RED para las operaciones SQL; webhook real, estados conversacionales, pagos, APIs administrativas, login de negocio, panel y respaldo/restauración.
 - **Entorno:** Docker Engine 29.5.2, Compose 5.1.3, WSL2; 8 CPU y 3.451 GiB asignados según el propietario.
 - **Seguridad de datos:** `.env` existe localmente con ACL restringida; no leer, mostrar ni versionar. Los volúmenes ya están inicializados y contienen el esquema V001; no eliminarlos ni reinicializarlos.
-- **Git:** commit de infraestructura `e7cddb8`; documentación de continuidad se actualiza en el siguiente commit.
-- **Próxima acción:** aplicar V002 con `docker compose run --rm migrate`, reconstruir Node-RED para incluir el módulo y cablear webhook validado con Evolution; después implementar auth/API sin datos reales.
+- **Git:** commits recientes de infraestructura `e7cddb8`, operaciones de pedido `3522ec2` y módulo de servicio `5ee75f6`.
+- **Próxima acción:** aplicar V002 con `docker compose run --rm migrate`, reconstruir/recrear Node-RED para incluir el módulo y cablear endpoint autenticado; después implementar auth/API sin datos reales.
 
 La salud de los contenedores y la aplicación de V001 se conocen por la salida de PowerShell del propietario. No se ha probado el flujo de una orden ni vinculado un WhatsApp.
