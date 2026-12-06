@@ -128,9 +128,49 @@ No se probó todavía una creación real de pedido ni una conversación de Whats
 
 ## Base de datos
 
-El modelo utiliza UUID, claves foráneas, restricciones, índices, importes `NUMERIC`, cantidades decimales y control optimista de versión. La migración V001 crea las tablas comerciales y la tabla de historial de migraciones. La migración V002 aún está pendiente.
+El esquema comercial está versionado mediante migraciones. V001 ya está aplicada en la instalación local; V002 está escrita, pero pendiente de aplicación. Los registros usan UUID, claves foráneas, restricciones, índices, timestamps con zona horaria, importes `NUMERIC` y control optimista por versión.
 
-Los valores técnicos iniciales son moneda ARS y zona horaria `America/Argentina/Cordoba`; no representan una decisión comercial definitiva. No se cargaron productos, clientes, precios ni pedidos reales.
+| Tabla | Propósito |
+|---|---|
+| `customers` | Clientes identificados por teléfono E.164 único |
+| `products`, `product_variants` | Catálogo configurable y presentaciones con precio vigente |
+| `price_history` | Historial de cambios de precio y autor |
+| `orders`, `order_items` | Estado y detalle del pedido con snapshots históricos |
+| `payments` | Pagos y devoluciones registrados como operaciones individuales |
+| `conversations` | Estado persistente por cliente |
+| `inbound_events` | Eventos entrantes idempotentes, hash y estado de procesamiento |
+| `outbound_messages` | Outbox con clave idempotente, reintentos y estado de envío |
+| `admin_users`, `admin_sessions` | Usuarios administrativos, roles y sesiones con token hasheado |
+| `audit_log` | Registro de operaciones administrativas |
+| `business_settings` | Configuración comercial sin valores de negocio inventados |
+| `schema_migrations` | Versiones y checksums gestionados por el migrador |
+
+Se usan `NUMERIC` para dinero y cantidades; no se usa `FLOAT` en los cálculos. Los precios y nombres de producto se copian al detalle del pedido como snapshot para preservar el historial.
+
+Los valores técnicos iniciales son moneda ARS y zona horaria `America/Argentina/Cordoba`; no representan decisiones comerciales definitivas. No se cargaron productos, clientes, precios ni pedidos reales.
+
+## Estados y consistencia del pedido
+
+El diseño distingue los estados `DRAFT`, `PENDING_CONFIRMATION`, `CONFIRMED`, `CANCELLED` y `DELIVERED`. El cliente debe confirmar explícitamente antes de que el pedido quede confirmado. Un pedido confirmado solo se modifica o cancela conforme a reglas que deberá configurar el negocio.
+
+Las operaciones de escritura deben ejecutarse en transacciones PostgreSQL. El evento entrante usa una clave externa única para deduplicar reintentos. La confirmación del pedido crea el mensaje en la outbox dentro de la misma transacción; el envío HTTP a WhatsApp ocurre después, por lo que el sistema no promete entrega exactamente una vez.
+
+Las operaciones de catálogo de solo lectura no requieren identidad del cliente. Para consultar o modificar pedidos, la futura API debe derivar la identidad del remitente del webhook verificado; no confiar solo en un ID de pedido enviado por el usuario.
+
+## API y conversaciones
+
+### Disponible en el código fuente
+
+| Método | Ruta | Estado |
+|---|---|---|
+| GET | `/api/v1/catalog` | Implementado en el flujo fuente como consulta de solo lectura; falta cargarlo en el contenedor y probarlo contra PostgreSQL activo |
+| GET | `/healthz` | Activo en el contenedor para el healthcheck de Node-RED |
+
+### Diseñado, pendiente de implementar
+
+Autenticación administrativa y sesiones, gestión de clientes/productos/pedidos/pagos, estadísticas reales, webhooks Evolution, máquina conversacional persistente, worker de outbox y panel. Los estados conversacionales planeados cubren menú, catálogo, selección de variante, cantidad, carrito, fecha, resumen, confirmación, consultas y derivación a una persona.
+
+Los comandos globales previstos son `MENU`, `CANCELAR`, `AYUDA`, `VOLVER` y `ASESOR`; todavía no están implementados en el runtime.
 
 ## Instalación y ejecución local
 
