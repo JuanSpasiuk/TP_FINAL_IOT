@@ -53,18 +53,14 @@ No publiques el editor, PostgreSQL ni Redis. El webhook de Evolution usa la red 
 
 ## Documentación
 
-- [Estado del proyecto](ESTADO_PROYECTO.md)
-- [Tareas pendientes](TAREAS_PENDIENTES.md)
-- [Continuidad de trabajo](CONTINUAR.md)
 - [Runbook local](RUNBOOK.md)
 - [Base de datos](docs/BASE_DE_DATOS.md)
 - [Guía de demostración para el profesor](docs/GUIA_DEMO_PROFESOR.md)
 - [Diseño técnico](docs/DISENO_TECNICO.md)
 - [Arquitectura](ARQUITECTURA.md)
-- [Decisiones del proyecto](PROJECT_DECISIONS.md)
 - [Versiones fijadas](VERSIONES.md)
 - [Pruebas y verificaciones](PRUEBAS.md)
-- [Licencias de terceros](THIRD_PARTY_NOTICES.md)
+- [Avisos de licencias de terceros](THIRD_PARTY_NOTICES.md)
 
 ## Límite operativo
 
