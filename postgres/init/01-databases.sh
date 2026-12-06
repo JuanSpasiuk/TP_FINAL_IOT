@@ -17,5 +17,5 @@ SQL
 psql --username "$POSTGRES_USER" --dbname gestor_business --set=ON_ERROR_STOP=1 <<'SQL'
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO business_app;
-GRANT USAGE, CREATE ON SCHEMA public TO business_migrator;
+GRANT USAGE ON SCHEMA public TO business_migrator;
 SQL

@@ -12,6 +12,6 @@
 
 ## Próximo trabajo
 
-El endpoint `/healthz` es la única función de aplicación; HTML continúa como placeholder. Continuar Fase 5: login administrativo y API versionada, seguridad de sesión/CSRF, catálogo y operaciones de pedidos. Después webhook Evolution, máquina de conversación, outbox y panel funcional. No usar datos reales.
+El endpoint `/healthz` es la única función Node-RED; HTML continúa como placeholder. Se creó `postgres/migrations/002_order_transactions.sql` con funciones para borrador persistente, agregar variante y confirmar + outbox; pasó chequeo estático, pero aún no se ejecutó en DB. Próximo paso al retomar: `docker compose run --rm migrate` y comprobar salida `Aplicada: 002_order_transactions.sql`. Después cablear las funciones desde Node-RED, login administrativo/API versionada, webhook Evolution, máquina de conversación y panel. No usar datos reales.
 
 Antes de cambiar el esquema, crear una nueva migración numerada; V001 ya se aplicó y debe considerarse inmutable. Consultar `ESTADO_PROYECTO.md`, `TAREAS_PENDIENTES.md`, `BITACORA.md`, `docs/DISENO_TECNICO.md` y `PRUEBAS.md`. No exponer Node-RED con ngrok; los webhooks usan DNS interno Compose.

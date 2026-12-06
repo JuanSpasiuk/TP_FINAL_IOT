@@ -41,4 +41,12 @@ for (const table of ['customers','products','product_variants','orders','order_i
 }
 assert(!/CREATE TABLE\s+schema_migrations\b/i.test(migration), 'schema_migrations is owned by the migration runner');
 
-console.log(`PASS: ${flows.length} flow nodes, ${functions.length} Function node(s) compile, dependency lock matches, core migration tables present.`);
+const orderMigration = fs.readFileSync(path.join(root, 'postgres/migrations/002_order_transactions.sql'), 'utf8');
+for (const fn of ['get_or_create_customer_draft', 'add_variant_to_draft', 'confirm_draft_order']) {
+  assert.match(orderMigration, new RegExp(`CREATE OR REPLACE FUNCTION public\\.${fn}\\s*\\(`, 'i'), `Missing transactional function ${fn}`);
+}
+assert.match(orderMigration, /SECURITY DEFINER/g, 'Order functions must execute with the constrained owner role');
+assert.match(orderMigration, /FOR UPDATE/g, 'Order operations must lock the order row');
+assert.match(orderMigration, /ON CONFLICT \(idempotency_key\) DO NOTHING/i, 'Confirmation outbox insertion must be idempotent');
+
+console.log(`PASS: ${flows.length} flow nodes, ${functions.length} Function node(s) compile, dependency lock matches, core schema and order transaction functions present.`);

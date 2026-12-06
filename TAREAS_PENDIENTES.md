@@ -19,7 +19,8 @@
 
 ## Persistencia / reglas
 
-- [ ] Añadir operaciones SQL transaccionales para cliente, borrador de pedido, partidas y recálculo monetario.
+- [x] Preparar en V002 operaciones SQL transaccionales para cliente/borrador, partidas, recálculo monetario y confirmación con outbox (pendiente aplicar migración).
+- [ ] Aplicar V002 y comprobar repetición idempotente del migrador.
 - [ ] Crear funciones idempotentes para recibir eventos y procesamiento de conversación dentro de transacción.
 - [ ] Crear worker outbox con reclamo `SKIP LOCKED`, lease, backoff y clasificación de errores.
 - [ ] Terminar reglas de transición y matriz de permisos, con configuración comercial explícita.

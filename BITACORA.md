@@ -41,3 +41,12 @@
 - Logs Node-RED: versión 5.0.10 con Node 24.22.3, funciones cargadas y `Started flows`.
 - V001 aplicada con éxito. `docker compose config --quiet` sin salida ni warnings.
 - Verificador estático corre correctamente tras ajustar `flows.json`; se excluyó de Git el symlink `node_modules` y archivos runtime creados por el bind mount.
+
+## 2026-12-05 — Operaciones transaccionales V002 (pendiente despliegue)
+
+- Añadida migración V002 con `get_or_create_customer_draft`, `add_variant_to_draft` y `confirm_draft_order`.
+- Las operaciones validan teléfono/moneda/cantidad, bloquean la fila del pedido, exigen que pedido y cliente coincidan, y recalculan total con `NUMERIC`.
+- Confirmación exige versión esperada, no permite carrito vacío, tolera repetición sin duplicar outbox y crea el mensaje de confirmación dentro de la transacción.
+- Se revoca CREATE persistente a `business_migrator`; el runner asume business_owner al ejecutar DDL.
+- `node tests/validate-static.cjs`: PASS con comprobaciones de funciones, locks y outbox.
+- V002 no se aplicó a la base en ejecución: no afirmar que las funciones existen allí hasta observar la salida del migrador.
