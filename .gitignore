@@ -3,6 +3,9 @@
 !.env.example
 node_modules/
 **/node_modules/
+nodered/data/node_modules
+nodered/data/.config.nodes.json
+nodered/data/.config.runtime.json
 **/flows_cred.json
 **/*_cred.json
 **/context/

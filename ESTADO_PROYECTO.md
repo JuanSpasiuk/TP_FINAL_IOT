@@ -1,19 +1,17 @@
 # Estado del proyecto
 
-- **Objetivo:** sistema propio y genérico de pedidos por WhatsApp, con API administrativa, panel web y persistencia segura.
-- **Estado general:** inicio; solo auditoría y documentación preliminar.
-- **Fase actual:** Fase 2 — diseño técnico y revisión de coherencia completados; lista de versiones candidatas preparada, integración aún no probada.
-- **Completadas:** Fase 0 — auditoría inicial documentada y corroborada por el propietario; Fase 1 — checkout de referencia inspeccionado, Git independiente, decisiones y candidatos; Fase 2 — arquitectura, datos, estados, API, permisos, seguridad y pruebas diseñados.
-- **Pendientes:** validar combinación real de imágenes/nodos; resolver/medir presupuesto de memoria; pasar a Fase 3 (Compose, redes y servicios) y verificar cada contenedor.
-- **Servicios del sistema:** ninguno instalado o iniciado para este proyecto.
-- **Docker del equipo:** Engine 29.5.2; Compose v5.1.3; WSL2 disponible según salida del propietario. Motor asignado: 8 CPUs y 3.451 GiB.
-- **Versiones de aplicación:** candidatas exactas documentadas en `VERSIONES.md`; falta probar integración y fijar digests.
-- **Funcionalidades verificadas:** ninguna funcionalidad del producto.
-- **Problemas conocidos:** acceso automatizado de Codex al pipe Docker y a WSL denegado; la RAM asignada al motor está por debajo de los 4 GB orientativos de la referencia.
-- **Último commit:** `042395a` — documentación completa de investigación y diseño de Fase 2.
-- **Próxima acción:** Fase 3: preparar Compose y validar sintaxis. Antes del arranque, medir RAM del host, revisar el límite de 3.451 GiB de Docker y verificar compatibilidad de imágenes.
+- **Objetivo:** sistema propio y genérico de pedidos por WhatsApp.
+- **Estado:** infraestructura local desplegada; modelo de persistencia inicial aplicado.
+- **Fase actual:** Fase 5 (implementación Node-RED): por ahora solo está implementado `/healthz`; faltan flujos funcionales, API, autenticación comercial y panel.
+- **Fases completas:** Fase 0 auditoría; Fase 1 revisión/preparación; Fase 2 diseño; Fase 3 stack base; Fase 4 migración V001 aplicada.
+- **Contenedores, según la salida del propietario:** Node-RED `healthy`, Evolution API `healthy`, PostgreSQL `healthy`, Redis `healthy`; Caddy `Started`.
+- **Migración:** `001_core.sql` fue aplicada; Compose reportó `Aplicada: 001_core.sql`. Falta comprobar tablas/roles por consulta y reejecución idempotente.
+- **Configuración:** `docker compose config --quiet` pasó sin advertencias después de entrecomillar el hash bcrypt en `.env`; se preservó la contraseña elegida.
+- **Prueba estática:** `node tests/validate-static.cjs` pasa (4 nodos, 1 Function node, dependencias bloqueadas y tablas del modelo comprobadas).
+- **No implementado:** webhook real, estados conversacionales, pedidos/pagos, APIs de administración, login de negocio, panel y respaldo/restauración.
+- **Entorno:** Docker Engine 29.5.2, Compose 5.1.3, WSL2; 8 CPU y 3.451 GiB asignados según el propietario.
+- **Seguridad de datos:** `.env` existe localmente con ACL restringida; no leer, mostrar ni versionar. Los volúmenes ya están inicializados y contienen el esquema V001; no eliminarlos ni reinicializarlos.
+- **Git:** último commit conocido `188e8c1`; el hito de infraestructura aún no está comprometido.
+- **Próxima acción:** validar la migración mediante consultas de solo lectura y luego implementar autenticación y API del panel, sin datos comerciales reales.
 
-
-
-
-
+La salud de los contenedores y la aplicación de V001 se conocen por la salida de PowerShell del propietario. No se ha probado el flujo de una orden ni vinculado un WhatsApp.

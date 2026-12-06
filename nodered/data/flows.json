@@ -1,0 +1,57 @@
+[
+  {
+    "id": "a200000000000001",
+    "type": "tab",
+    "label": "00 - Salud y configuración",
+    "disabled": false,
+    "info": "Endpoint interno usado por el healthcheck de Docker."
+  },
+  {
+    "id": "a200000000000002",
+    "type": "http in",
+    "z": "a200000000000001",
+    "name": "Salud interna",
+    "url": "/healthz",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 120,
+    "wires": [
+      [
+        "a200000000000003"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000003",
+    "type": "function",
+    "z": "a200000000000001",
+    "name": "Responder salud",
+    "func": "msg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };\nmsg.payload = { ok: true, service: 'nodered' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 120,
+    "wires": [
+      [
+        "a200000000000004"
+      ]
+    ]
+  },
+  {
+    "id": "a200000000000004",
+    "type": "http response",
+    "z": "a200000000000001",
+    "name": "HTTP 200",
+    "statusCode": "",
+    "headers": {},
+    "x": 620,
+    "y": 120,
+    "wires": []
+  }
+]

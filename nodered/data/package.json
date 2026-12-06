@@ -1,0 +1,11 @@
+{
+  "name": "gestor-pedidos-whatsapp-nodered",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dependencias versionadas de Node-RED para gestor-pedidos-whatsapp",
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "node-red-contrib-postgresql": "0.16.2",
+    "pg": "8.23.1"
+  }
+}

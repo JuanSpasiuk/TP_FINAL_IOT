@@ -18,3 +18,21 @@
 - Consultadas fuentes oficiales de versiones y creado `VERSIONES.md`; decisiones de arquitectura y preguntas comerciales pendientes registradas en `PROJECT_DECISIONS.md`.
 - Candidatas todavía no validadas juntas: Node-RED 5.0.10 / Node 24, Evolution 2.3.8, PostgreSQL 17.12, Redis 7.2.17, Caddy 2.11.9, Chart.js 4.6.2, bcryptjs 3.0.3 y node-red-contrib-postgresql 0.16.2. Evolution 2.3.8 requiere aviso de uso; 2.4.0 exige activación en servidor externo.
 - Docker tiene 3.451 GiB asignados; se pospone arranque del stack completo hasta medir RAM/consumo. No se instalaron ni iniciaron contenedores.
+# 2026-12-05 — Setup local: primera construcción de imagen y corrección
+
+- El propietario ejecutó `scripts/setup.ps1` desde la carpeta del proyecto.
+- Docker construyó correctamente `gestor-pedidos-nodered:5.0.10-24`; `npm ci --omit=dev` finalizó y quedó lista la imagen.
+- El script se detuvo antes de escribir `.env`: su PowerShell/.NET no expone `RandomNumberGenerator.Fill`. La función ya se cambió a `RandomNumberGenerator.Create().GetBytes()` con liberación del objeto.
+- Se comprobó desde el workspace que `.env` no existe. No se generó contraseña inicial ni secretos parciales por el error.
+- Próximo paso: repetir setup en la consola del propietario. No se han levantado servicios ni aplicado migraciones.
+
+
+## 2026-12-05 — Stack desplegado y recuperación de Node-RED
+
+- El propietario inició PostgreSQL y Redis; ambos alcanzaron `Healthy`.
+- Primera ejecución de `migrate` falló porque el runner preparaba `schema_migrations` y V001 intentaba crearla otra vez. Se retiró la creación duplicada de V001; la siguiente ejecución confirmó `Aplicada: 001_core.sql`.
+- `docker compose config --quiet` inicialmente avisó que Compose interpretaba los signos `$` del hash bcrypt. El propietario entrecomilló la variable en `.env`; luego la validación silenciosa pasó. La contraseña se conservó.
+- Node-RED falló healthcheck por código del Function node guardado con `\\n` literal. El archivo fue corregido a saltos reales; Node-RED volvió a `Healthy`.
+- Salida final del propietario: Evolution API, Node-RED, PostgreSQL y Redis `healthy`; Caddy `Started`. Logs de Node-RED muestran `Starting flows` y `Started flows`.
+- Añadido `tests/validate-static.cjs`; `node tests/validate-static.cjs` pasa: nodos/wires, compilación Function, lock y tablas V001.
+- Próximo: consulta read-only de tablas/versión, confirmar endpoint y puerto Caddy; luego implementar API/autenticación comercial y flujos de pedido. No exponer editor por ngrok ni borrar volúmenes.

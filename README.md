@@ -1,23 +1,31 @@
 # gestor-pedidos-whatsapp
 
-Sistema genérico para gestionar pedidos mediante WhatsApp, Evolution API, Node-RED, PostgreSQL y Docker Compose. El catálogo y las reglas comerciales serán configurables; aún no se definieron productos ni rubro.
+Sistema genérico para administrar pedidos por WhatsApp con Evolution API, Node-RED, PostgreSQL, Redis, Docker Compose y Caddy. No presupone rubro, productos, precios ni datos reales.
 
 ## Estado
 
-Proyecto en Fase 1. Se confirmó que Docker Desktop y WSL2 están operativos desde la terminal del propietario. La sesión de Codex no puede acceder directamente a Docker Engine por restricciones del entorno.
+Fases 0–2 completas. Infraestructura y primera migración están preparadas, pero aún no se han ejecutado. Node-RED contiene únicamente `/healthz`; todavía no hay chatbot, API administrativa ni panel funcional. Ver [estado](ESTADO_PROYECTO.md), [continuidad](CONTINUAR.md) y [tareas](TAREAS_PENDIENTES.md).
 
-## Documentación de continuidad
+## Abrir en Visual Studio Code
 
-- [Estado del proyecto](ESTADO_PROYECTO.md)
-- [Continuar en otra sesión](CONTINUAR.md)
-- [Tareas pendientes](TAREAS_PENDIENTES.md)
-- [Bitácora](BITACORA.md)
-- [Auditoría de entorno](AUDITORIA_ENTORNO.md)
-- [Análisis de referencia](docs/ANALISIS_REFERENCIA.md)
-- [Diseño técnico](docs/DISENO_TECNICO.md)
-- [Decisiones del proyecto](PROJECT_DECISIONS.md)
-- [Versiones candidatas](VERSIONES.md)
+Abre `gestor-pedidos-whatsapp.code-workspace`. Se recomiendan extensiones de Docker, YAML, PowerShell y PostgreSQL; los ajustes del proyecto están en `.vscode/`. No se fuerza la instalación de extensiones.
 
-Todavía no hay servicios de aplicación, migraciones ni pruebas implementados. Las versiones quedan sin fijar hasta verificar las fuentes oficiales y compatibilidad requerida antes de crear la infraestructura.
+## Inicio local
 
+Consulta [RUNBOOK.md](RUNBOOK.md) antes de iniciar servicios. En resumen, después de revisar `.env.example`, ejecutar `scripts/setup.ps1` para generar `.env`, construir la imagen de Node-RED, iniciar PostgreSQL y Redis, aplicar migraciones y luego iniciar los servicios restantes. No subir `.env`, `flows_cred.json`, QR, sesiones ni backups con información personal.
 
+## Documentación
+
+- Auditoría: [AUDITORIA_ENTORNO.md](AUDITORIA_ENTORNO.md)
+- Diseño: [docs/DISENO_TECNICO.md](docs/DISENO_TECNICO.md)
+- Análisis de referencia: [docs/ANALISIS_REFERENCIA.md](docs/ANALISIS_REFERENCIA.md)
+- Arquitectura: [ARQUITECTURA.md](ARQUITECTURA.md)
+- Versiones: [VERSIONES.md](VERSIONES.md)
+- Pruebas: [PRUEBAS.md](PRUEBAS.md)
+- Operación: [RUNBOOK.md](RUNBOOK.md)
+- Decisiones: [PROJECT_DECISIONS.md](PROJECT_DECISIONS.md)
+- Terceros/licencias: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
+## Límite de Evolution API
+
+La integración prevista utiliza Baileys a través de Evolution API, no WhatsApp Business Platform oficial. Puede sufrir cambios, interrupciones o limitaciones asociadas al proveedor/canal; no se declara disponibilidad ni compatibilidad futura garantizada. Aún no se vinculó una cuenta.

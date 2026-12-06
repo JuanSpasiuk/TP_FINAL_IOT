@@ -1,0 +1,27 @@
+{$DOMAIN} {
+    encode gzip zstd
+
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        -Server
+    }
+
+    @private path /api/* /webhook/*
+    header @private Cache-Control "no-store"
+
+    handle /api/* {
+        reverse_proxy nodered:1880
+    }
+
+    handle /webhook/* {
+        reverse_proxy nodered:1880
+    }
+
+    handle {
+        root * /srv
+        file_server
+    }
+}

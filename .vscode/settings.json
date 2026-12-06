@@ -1,0 +1,16 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "editor.insertSpaces": true,
+  "editor.tabSize": 2,
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/flows_cred.json": true,
+    "**/.env": true,
+    "**/backups": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/backups": true
+  }
+}

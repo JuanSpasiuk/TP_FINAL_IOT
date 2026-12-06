@@ -1,0 +1,219 @@
+name: gestor-pedidos-whatsapp
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "${PUBLIC_BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-8080}:80/tcp"
+      - "${PUBLIC_BIND_ADDRESS:-127.0.0.1}:${HTTPS_PORT:-8443}:443/tcp"
+      - "${PUBLIC_BIND_ADDRESS:-127.0.0.1}:${HTTPS_PORT:-8443}:443/udp"
+    volumes:
+      - ${CADDYFILE_PATH:-./caddy/Caddyfile.local}:/etc/caddy/Caddyfile:ro
+      - ./web:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      nodered:
+        condition: service_healthy
+    networks:
+      - public_net
+      - proxy_internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging: &rotated_logs
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres:
+    build:
+      context: ./postgres
+      dockerfile: Dockerfile
+    image: gestor-pedidos-postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta scripts/setup.ps1 antes de iniciar}
+      POSTGRES_DB: postgres
+      BUSINESS_APP_PASSWORD: ${BUSINESS_APP_PASSWORD:?Falta BUSINESS_APP_PASSWORD}
+      BUSINESS_MIGRATOR_PASSWORD: ${BUSINESS_MIGRATOR_PASSWORD:?Falta BUSINESS_MIGRATOR_PASSWORD}
+      EVOLUTION_DB_PASSWORD: ${EVOLUTION_DB_PASSWORD:?Falta EVOLUTION_DB_PASSWORD}
+      TZ: ${TZ:-America/Argentina/Cordoba}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - business_internal
+    logging: *rotated_logs
+
+  redis:
+    image: redis:7.2.17-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Falta REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - business_internal
+    logging: *rotated_logs
+
+  nodered:
+    build:
+      context: ./nodered
+      dockerfile: Dockerfile
+    image: gestor-pedidos-nodered:5.0.10-24
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Argentina/Cordoba}
+      NODE_RED_CREDENTIAL_SECRET: ${NODE_RED_CREDENTIAL_SECRET:?Falta NODE_RED_CREDENTIAL_SECRET}
+      NODE_RED_ADMIN_USER: ${NODE_RED_ADMIN_USER:?Falta NODE_RED_ADMIN_USER}
+      NODE_RED_ADMIN_PASSWORD_HASH: ${NODE_RED_ADMIN_PASSWORD_HASH:?Falta NODE_RED_ADMIN_PASSWORD_HASH}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      BUSINESS_DB_HOST: postgres
+      BUSINESS_DB_PORT: "5432"
+      BUSINESS_DB_NAME: gestor_business
+      BUSINESS_DB_USER: business_app
+      BUSINESS_DB_PASSWORD: ${BUSINESS_APP_PASSWORD:?Falta BUSINESS_APP_PASSWORD}
+      BUSINESS_MIGRATOR_USER: business_migrator
+      BUSINESS_MIGRATOR_PASSWORD: ${BUSINESS_MIGRATOR_PASSWORD:?Falta BUSINESS_MIGRATOR_PASSWORD}
+      EVOLUTION_API_URL: http://evolution:8080
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:?Falta EVOLUTION_API_KEY}
+    ports:
+      - "127.0.0.1:${NODE_RED_PORT:-1880}:1880/tcp"
+    volumes:
+      - ./nodered/data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - proxy_internal
+      - business_internal
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://127.0.0.1:1880/healthz', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *rotated_logs
+
+  migrate:
+    image: gestor-pedidos-nodered:5.0.10-24
+    profiles: ["tools"]
+    entrypoint: ["node"]
+    command: ["/opt/gestor-deps/migrate.cjs"]
+    environment:
+      BUSINESS_DB_HOST: postgres
+      BUSINESS_DB_PORT: "5432"
+      BUSINESS_DB_NAME: gestor_business
+      BUSINESS_MIGRATOR_USER: business_migrator
+      BUSINESS_MIGRATOR_PASSWORD: ${BUSINESS_MIGRATOR_PASSWORD:?Falta BUSINESS_MIGRATOR_PASSWORD}
+      MIGRATIONS_DIR: /migrations
+    volumes:
+      - ./postgres/migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - business_internal
+    restart: "no"
+    logging: *rotated_logs
+
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.8
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Argentina/Cordoba}
+      SERVER_NAME: evolution
+      SERVER_TYPE: http
+      SERVER_PORT: "8080"
+      SERVER_URL: ${EVOLUTION_SERVER_URL:-http://localhost:8081}
+      AUTHENTICATION_TYPE: apikey
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?Falta EVOLUTION_API_KEY}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution_app:${EVOLUTION_DB_PASSWORD:?Falta EVOLUTION_DB_PASSWORD}@postgres:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: gestor_pedidos_whatsapp
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://:${REDIS_PASSWORD:?Falta REDIS_PASSWORD}@redis:6379/1
+      CACHE_REDIS_PREFIX_KEY: gestor_pedidos
+      CACHE_REDIS_SAVE_INSTANCES: "false"
+      CACHE_LOCAL_ENABLED: "false"
+      WEBHOOK_GLOBAL_ENABLED: "false"
+      RABBITMQ_ENABLED: "false"
+      SQS_ENABLED: "false"
+      WEBSOCKET_ENABLED: "false"
+      CHATWOOT_ENABLED: "false"
+      TYPEBOT_ENABLED: "false"
+      OPENAI_ENABLED: "false"
+      DIFY_ENABLED: "false"
+      S3_ENABLED: "false"
+      DEL_INSTANCE: "false"
+      QRCODE_LIMIT: "30"
+      LOG_LEVEL: ERROR,WARN
+      LOG_BAILEYS: error
+    ports:
+      - "127.0.0.1:${EVOLUTION_PORT:-8081}:8080/tcp"
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - business_internal
+      - evolution_egress
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8080/', r => process.exit(r.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    logging: *rotated_logs
+
+networks:
+  public_net:
+    driver: bridge
+  proxy_internal:
+    driver: bridge
+    internal: true
+  business_internal:
+    driver: bridge
+    internal: true
+  evolution_egress:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  evolution_instances:
+  caddy_data:
+  caddy_config:
