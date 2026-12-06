@@ -50,3 +50,11 @@
 - Se revoca CREATE persistente a `business_migrator`; el runner asume business_owner al ejecutar DDL.
 - `node tests/validate-static.cjs`: PASS con comprobaciones de funciones, locks y outbox.
 - V002 no se aplicó a la base en ejecución: no afirmar que las funciones existen allí hasta observar la salida del migrador.
+
+## 2026-12-05 — Servicio de pedidos (unidad)
+
+- Añadido `nodered/modules/order-service.cjs`: APIs de módulo para abrir/reusar borrador, agregar variante y confirmar usando SQL parametrizado contra las funciones V002.
+- Validaciones cubren E.164, UUID, moneda, cantidad decimal exacta (escala 3 sin float), versión optimista y traducción de errores PG a códigos HTTP seguros.
+- `settings.js` ahora expone el servicio a Function nodes y mantiene pool limitado a 5 conexiones; Dockerfile incluye el módulo en reconstrucciones futuras.
+- `node --test tests/order-service.test.cjs`: 4 aprobadas, 0 fallidas. `node tests/validate-static.cjs`: PASS.
+- Límite: no conectado a endpoint ni ejecutado contra PostgreSQL real; V002 debe aplicarse y Node-RED reconstruirse/recrearse antes de usar el servicio.

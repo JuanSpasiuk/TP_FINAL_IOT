@@ -6,6 +6,19 @@ const required = [
 for (const name of required) {
     if (!process.env[name]) throw new Error(`Missing required environment variable: ${name}`);
 }
+const { Pool } = require('pg');
+const { createOrderService } = require('/opt/gestor-deps/modules/order-service.cjs');
+const businessPool = new Pool({
+    host: process.env.BUSINESS_DB_HOST,
+    port: Number(process.env.BUSINESS_DB_PORT || 5432),
+    database: process.env.BUSINESS_DB_NAME,
+    user: process.env.BUSINESS_DB_USER,
+    password: process.env.BUSINESS_DB_PASSWORD,
+    application_name: 'gestor-pedidos-nodered',
+    max: 5,
+    connectionTimeoutMillis: 10000,
+    statement_timeout: 30000
+});
 module.exports = {
     flowFile: "flows.json",
     flowFilePretty: true,
@@ -22,7 +35,8 @@ module.exports = {
     functionExternalModules: false,
     functionGlobalContext: {
         bcrypt: require("bcryptjs"),
-        crypto: require("crypto")
+        crypto: require("crypto"),
+        orderService: createOrderService(businessPool)
     },
     logging: { console: { level: "info", metrics: false, audit: false } }
 };
