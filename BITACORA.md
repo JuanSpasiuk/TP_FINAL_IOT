@@ -36,3 +36,8 @@
 - Salida final del propietario: Evolution API, Node-RED, PostgreSQL y Redis `healthy`; Caddy `Started`. Logs de Node-RED muestran `Starting flows` y `Started flows`.
 - Añadido `tests/validate-static.cjs`; `node tests/validate-static.cjs` pasa: nodos/wires, compilación Function, lock y tablas V001.
 - Próximo: consulta read-only de tablas/versión, confirmar endpoint y puerto Caddy; luego implementar API/autenticación comercial y flujos de pedido. No exponer editor por ngrok ni borrar volúmenes.
+
+- Confirmación del propietario después del commit `e7cddb8`: Node-RED `healthy`, Evolution API `healthy`, PostgreSQL `healthy`, Redis `healthy`; Caddy iniciado.
+- Logs Node-RED: versión 5.0.10 con Node 24.22.3, funciones cargadas y `Started flows`.
+- V001 aplicada con éxito. `docker compose config --quiet` sin salida ni warnings.
+- Verificador estático corre correctamente tras ajustar `flows.json`; se excluyó de Git el symlink `node_modules` y archivos runtime creados por el bind mount.

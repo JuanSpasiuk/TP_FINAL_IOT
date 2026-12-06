@@ -9,13 +9,13 @@
 - [x] Crear esquema SQL inicial para clientes, catálogo, pedidos, pagos, conversaciones, eventos, outbox, sesiones, admins, configuración y auditoría.
 - [x] Crear ejecutor de migraciones con transacción y control SHA-256 por versión.
 - [x] Crear workspace y ajustes/recomendaciones para Visual Studio Code.
-- [ ] Parsear PowerShell del setup y validar lockfile, YAML y Compose después de los últimos cambios.
+- [x] Parsear PowerShell del setup y validar lockfile, YAML y Compose después de los últimos cambios.
 - [x] Construir imagen Node-RED 5.0.10-24 desde el host del propietario; `npm ci` terminó.
-- [x] Corregir compatibilidad PowerShell/.NET en RNG del script tras error `RandomNumberGenerator.Fill`; `.env` todavía no existe.
-- [ ] Volver a ejecutar setup y guardar la contraseña inicial localmente; no compartirla.
-- [ ] Arrancar y verificar PostgreSQL y Redis; ejecutar migración; verificar tablas, índices y roles.
-- [ ] Validar Node-RED del propietario y acceso al editor con credenciales locales, sin divulgar credenciales.
-- [ ] Arrancar y comprobar Evolution API/Caddy; revisar memoria consumida con todos los servicios.
+- [x] Corregir compatibilidad PowerShell/.NET en RNG y quoting de Node; setup terminó y `.env` está protegido localmente.
+- [x] Arrancar PostgreSQL/Redis y aplicar migración 001; queda verificación SQL de tablas/roles e idempotencia.
+- [x] Iniciar Node-RED y Evolution API (healthchecks saludables) y Caddy.
+- [x] Validar editor/healthcheck de Node-RED mediante Compose; no se compartieron credenciales de acceso.
+- [ ] Comprobar memoria consumida con todos los servicios y definir ngrok solo si se necesita callback externo.
 
 ## Persistencia / reglas
 

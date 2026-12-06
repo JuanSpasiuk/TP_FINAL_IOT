@@ -11,7 +11,7 @@
 - **No implementado:** webhook real, estados conversacionales, pedidos/pagos, APIs de administración, login de negocio, panel y respaldo/restauración.
 - **Entorno:** Docker Engine 29.5.2, Compose 5.1.3, WSL2; 8 CPU y 3.451 GiB asignados según el propietario.
 - **Seguridad de datos:** `.env` existe localmente con ACL restringida; no leer, mostrar ni versionar. Los volúmenes ya están inicializados y contienen el esquema V001; no eliminarlos ni reinicializarlos.
-- **Git:** último commit conocido `188e8c1`; el hito de infraestructura aún no está comprometido.
-- **Próxima acción:** validar la migración mediante consultas de solo lectura y luego implementar autenticación y API del panel, sin datos comerciales reales.
+- **Git:** commit de infraestructura `e7cddb8`; documentación de continuidad se actualiza en el siguiente commit.
+- **Próxima acción:** comprobar migraciones/tablas con consultas de solo lectura e implementar autenticación y API del panel, sin datos reales.
 
 La salud de los contenedores y la aplicación de V001 se conocen por la salida de PowerShell del propietario. No se ha probado el flujo de una orden ni vinculado un WhatsApp.
