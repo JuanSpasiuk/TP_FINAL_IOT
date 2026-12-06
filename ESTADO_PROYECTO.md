@@ -11,7 +11,7 @@
 - **No implementado:** integrar operaciones V002 con endpoints para crear pedidos; webhook real, estados conversacionales, pagos, API administrativa, login de negocio, panel y respaldo/restauración.
 - **Entorno:** Docker Engine 29.5.2, Compose 5.1.3, WSL2; 8 CPU y 3.451 GiB asignados según el propietario.
 - **Seguridad de datos:** `.env` existe localmente con ACL restringida; no leer, mostrar ni versionar. Los volúmenes ya están inicializados y contienen el esquema V001; no eliminarlos ni reinicializarlos.
-- **Git:** commits recientes de infraestructura `e7cddb8`, operaciones de pedido `3522ec2` y módulo de servicio `5ee75f6`.
+- **Git:** commits recientes de infraestructura `e7cddb8`, operaciones de pedido `3522ec2`, módulo de servicio `5ee75f6` y catálogo `5cd9b5f`.
 - **Próxima acción:** aplicar V002, reconstruir/recrear Node-RED y verificar GET `/api/v1/catalog`; después implementar webhook autenticado y API administrativa.
 
 La salud de los contenedores y la aplicación de V001 se conocen por la salida de PowerShell del propietario. No se ha probado el flujo de una orden ni vinculado un WhatsApp.
