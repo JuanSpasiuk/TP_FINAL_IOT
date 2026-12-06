@@ -64,6 +64,36 @@ Evolution API emplea una integración basada en Baileys, no WhatsApp Business Pl
 
 Las imágenes y dependencias se fijan por versión; no se usa `latest`. Evolution API 2.3.8 incluye condiciones de licencia y avisos que deben revisarse antes de una distribución o despliegue.
 
+## Requisitos del entorno local
+
+- Windows con Docker Desktop y backend WSL2; el Docker Engine del equipo se confirmó en 29.5.2 y Docker Compose en 5.1.3.
+- El stack local dispone de 8 CPU y 3.451 GiB asignados a Docker. La memoria puede limitar el arranque simultáneo de los servicios; observar consumo al iniciar.
+- La imagen de Node-RED usa Node.js 24.22.3. Para ejecutar las pruebas unitarias fuera del contenedor hace falta Node.js 24 instalado.
+- Una cuenta de WhatsApp solo es necesaria para la prueba real de integración; no impide desarrollar el resto de las funciones mediante pruebas simuladas.
+- Dominio público y ngrok no son necesarios para la comunicación interna Evolution API → Node-RED en Docker.
+
+## Estructura de la copia de desarrollo
+
+```text
+gestor-pedidos-whatsapp/
+├── docker-compose.yml
+├── .env.example
+├── caddy/                 # Proxy local y configuración de producción
+├── nodered/
+│   ├── data/              # Flujos y ajustes
+│   ├── modules/           # Servicios de catálogo y pedidos
+│   └── scripts/           # Migrador y hash del editor
+├── postgres/
+│   ├── init/              # Bases y roles iniciales
+│   └── migrations/        # Esquema y operaciones transaccionales
+├── scripts/               # Configuración local
+├── tests/                 # Pruebas unitarias y validaciones estáticas
+├── web/                   # Sitio/panel web
+└── docs/                  # Diseño, auditoría y documentación
+```
+
+El repositorio público `TP_FINAL_IOT` conserva únicamente este README para la entrega académica. La estructura anterior corresponde a la copia completa de desarrollo local; esos archivos no están disponibles al clonar este repositorio público.
+
 ## Estado del desarrollo — 5 de diciembre de 2026
 
 ### Infraestructura verificada
@@ -102,11 +132,34 @@ El modelo utiliza UUID, claves foráneas, restricciones, índices, importes `NUM
 
 Los valores técnicos iniciales son moneda ARS y zona horaria `America/Argentina/Cordoba`; no representan una decisión comercial definitiva. No se cargaron productos, clientes, precios ni pedidos reales.
 
-## Ejecución local
+## Instalación y ejecución local
 
-El código fuente completo y los archivos operativos están en el workspace local del propietario; este repositorio académico publica únicamente este README. Por eso una copia de GitHub todavía no contiene los archivos necesarios para levantar Compose.
+El repositorio público actual solo contiene este README y no es suficiente para levantar el stack. Los comandos siguientes aplican únicamente desde la carpeta de la copia completa de desarrollo local, que incluye `docker-compose.yml` y `scripts/setup.ps1`.
 
-En el entorno local el stack se inició con Docker Desktop y los contenedores persistentes permanecen activos. Para operar el proyecto, consultar el `RUNBOOK.md` local antes de ejecutar comandos. No borrar los volúmenes de PostgreSQL, Redis o Evolution API.
+### Preparar secretos y servicios
+
+```powershell
+.\scripts\setup.ps1
+$env:HTTP_PORT = "8090"
+docker compose up -d postgres redis
+docker compose run --rm migrate
+docker compose up -d --build nodered evolution caddy
+docker compose ps
+```
+
+El setup genera `.env` localmente con ACL restringida y una contraseña aleatoria para el editor Node-RED. Guardarla en un lugar seguro; no pegarla en tickets ni publicarla. Si el puerto 8080 ya está ocupado en Windows, como ocurre en el equipo de desarrollo, usar 8090 en la misma sesión de PowerShell antes de ejecutar Compose.
+
+V001 ya fue aplicada en la instalación local. V002 está escrita en el código y se aplicará al ejecutar el migrador; no borrar volúmenes al actualizar.
+
+### Direcciones de desarrollo
+
+- Sitio servido por Caddy: `http://localhost:8090` (actualmente una pantalla de estado, no un panel terminado).
+- Editor Node-RED: `http://localhost:1880`; acceso local solamente.
+- Evolution API: `http://localhost:8081`; acceso local solamente.
+- Healthcheck Node-RED: `http://localhost:1880/healthz`.
+- Fuente: se agregó GET `/api/v1/catalog`; requiere reconstruir/recrear Node-RED y no se ha probado aún contra la base activa.
+
+No tunelar el puerto del editor con ngrok. Los webhooks internos se comunicarán por la red Docker.
 
 ## Seguridad
 
@@ -119,6 +172,28 @@ En el entorno local el stack se inició con Docker Desktop y los contenedores pe
 ## Documentación del proyecto
 
 La documentación técnica, el código, las pruebas y el runbook se mantienen en el workspace local. Este repositorio conserva únicamente el README para la entrega académica.
+
+## Pruebas
+
+Desde el checkout completo local, con Node.js 24:
+
+```powershell
+node --test tests/catalog-service.test.cjs tests/order-service.test.cjs
+node tests/validate-static.cjs
+```
+
+Último resultado local registrado: 6 pruebas unitarias aprobadas (2 de catálogo y 4 de pedidos); validación estática aprobada. Son pruebas de módulos con base simulada y análisis del JSON/SQL. No sustituyen las pruebas de integración con PostgreSQL ni una conversación real de WhatsApp.
+
+## Mantenimiento y recuperación
+
+```powershell
+docker compose ps
+docker compose logs --tail 100 nodered postgres redis evolution caddy
+docker compose restart nodered
+docker compose stop
+```
+
+Los volúmenes guardan PostgreSQL, Redis, Evolution API y datos TLS de Caddy. No ejecutar `docker compose down -v` ni borrar volúmenes durante un reinicio o diagnóstico. El procedimiento de backup/restore cifrado todavía está pendiente; no se debe considerar protegida una instalación hasta probar una restauración.
 
 ## Alcance y limitaciones
 
