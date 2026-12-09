@@ -10,6 +10,13 @@ function normalizeCommand(value) {
     : '';
 }
 
+function messageTimestampMs(value) {
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const timestamp = Number(value);
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return null;
+  return timestamp >= 1_000_000_000_000 ? timestamp : timestamp * 1000;
+}
+
 function isStartIntent(value) {
   const text = normalizeCommand(value)
     .replace(/[^A-Z0-9\s]/g, ' ')
@@ -192,6 +199,23 @@ function createConversationService(database) {
 
   async function processMessage(client, event) {
     const normalized = event.normalized_payload;
+    const inboundAt = messageTimestampMs(normalized.messageTimestamp);
+    if (inboundAt !== null) {
+      const latestReply = await client.query(`
+        SELECT created_at
+        FROM outbound_messages
+        WHERE destination_e164 = $1 AND message_type = 'BOT_REPLY'
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+      `, [normalized.phoneE164]);
+      const replyAt = latestReply.rows[0]?.created_at instanceof Date
+        ? latestReply.rows[0].created_at.getTime()
+        : Date.parse(latestReply.rows[0]?.created_at);
+      // WhatsApp can replay messages received before the latest bot prompt during sync.
+      // Ignore those historical inputs, allowing a small clock/precision tolerance.
+      if (Number.isFinite(replyAt) && inboundAt < replyAt - 5000) return null;
+    }
+
     const displayName = safeLabel(normalized.senderName, '') || null;
     const customerResult = await client.query(`
       INSERT INTO customers(phone_e164, display_name)
